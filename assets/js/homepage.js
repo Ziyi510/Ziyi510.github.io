@@ -44,6 +44,20 @@
     }),
     new Promise((resolve) => setTimeout(resolve, 2500)),
   ]) : Promise.resolve();
+  // Chrome may prerender the page while the address is still being typed, and a
+  // background tab is not painted either; in both cases the animation would
+  // finish unseen. Start only once the page is actually on screen.
+  const isShown = () => !document.prerendering && document.visibilityState === 'visible';
+  const pageShown = isShown() ? Promise.resolve() : new Promise((resolve) => {
+    const check = () => {
+      if (!isShown()) return;
+      document.removeEventListener('prerenderingchange', check);
+      document.removeEventListener('visibilitychange', check);
+      resolve();
+    };
+    document.addEventListener('prerenderingchange', check);
+    document.addEventListener('visibilitychange', check);
+  });
   let current = 0;
   let sequence = 0;
 
@@ -57,6 +71,7 @@
         image.onerror = reject;
       });
       await noiseReady;
+      await pageShown;
     } catch {
       button.classList.remove('is-loading');
       return;

@@ -65,16 +65,24 @@ html { scroll-behavior: smooth; background: #f3f6f9; }
 /* Until the opening animation starts, keep the photo under the noise layer so
    it never flashes in clear first. If the script never runs, fade out after 4s. */
 .js .academic-home .portrait-switch.is-loading .portrait-noise {
-  animation: portrait-noise-fade 1.05s steps(20, end) 4s both;
+  animation: portrait-cover-timeout .4s ease-out 4s both;
+}
+/* Own name on purpose: reusing portrait-noise-fade would make the opening
+   animation continue this one's elapsed time instead of starting over. */
+@keyframes portrait-cover-timeout {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
 }
 .academic-home .portrait-switch img.is-portrait {
   object-fit: contain; background: white;
 }
+/* Denoising length; keep each step around 50ms when changing the duration. */
+.academic-home .portrait-switch { --denoise-duration: 1.6s; --denoise-steps: 30; }
 .academic-home .portrait-switch.is-denoising img {
-  animation: portrait-resolve 1.05s steps(20, end) both;
+  animation: portrait-resolve var(--denoise-duration) steps(var(--denoise-steps), end) both;
 }
 .academic-home .portrait-switch.is-denoising .portrait-noise {
-  animation: portrait-noise-fade 1.05s steps(20, end) both,
+  animation: portrait-noise-fade var(--denoise-duration) steps(var(--denoise-steps), end) both,
              portrait-noise-shift .12s steps(2, end) infinite;
 }
 @keyframes portrait-resolve {
