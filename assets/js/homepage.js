@@ -34,6 +34,16 @@
     return image;
   });
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // On a first visit the noise texture is not cached yet; without waiting for it
+  // the opening animation plays as a plain gray fade. Give up after 2.5s.
+  const noiseReady = button.dataset.noiseSrc ? Promise.race([
+    new Promise((resolve) => {
+      const noise = new Image();
+      noise.onload = noise.onerror = resolve;
+      noise.src = button.dataset.noiseSrc;
+    }),
+    new Promise((resolve) => setTimeout(resolve, 2500)),
+  ]) : Promise.resolve();
   let current = 0;
   let sequence = 0;
 
@@ -46,7 +56,9 @@
         image.onload = resolve;
         image.onerror = reject;
       });
+      await noiseReady;
     } catch {
+      button.classList.remove('is-loading');
       return;
     }
     if (run !== sequence || !image.naturalWidth) return;
@@ -56,10 +68,15 @@
     portrait.classList.toggle('is-portrait', index === 1);
     portrait.src = sources[index];
     button.setAttribute('aria-label', index === 0 ? 'Show portrait photo' : 'Show original profile picture');
-    if (reducedMotion.matches) return;
+    if (reducedMotion.matches) {
+      button.classList.remove('is-loading');
+      return;
+    }
 
     // A layout read restarts both animations, including repeated rapid clicks.
+    // The loading cover comes off in the same frame the animation starts.
     void button.offsetWidth;
+    button.classList.remove('is-loading');
     button.classList.add('is-denoising');
   }
 

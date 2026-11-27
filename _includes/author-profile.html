@@ -8,8 +8,9 @@
 
   <div class="author__avatar">
     {% if include.interactive_avatar %}
-    <button class="portrait-switch" type="button"
+    <button class="portrait-switch is-loading" type="button"
             data-alternate-src="{{ '/images/photo_YangZiyi.jpg' | relative_url }}"
+            data-noise-src="{{ '/images/portrait-noise.png' | relative_url }}"
             aria-label="Show portrait photo" title="Switch profile picture">
       <img src="{{ author.avatar | prepend: '/images/' | relative_url }}"
            alt="{{ author.name }}" fetchpriority="high" draggable="false" />

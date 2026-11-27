@@ -62,6 +62,11 @@ html { scroll-behavior: smooth; background: #f3f6f9; }
   background: #888 url('../../images/portrait-noise.png') repeat;
   background-size: 180px 180px;
 }
+/* Until the opening animation starts, keep the photo under the noise layer so
+   it never flashes in clear first. If the script never runs, fade out after 4s. */
+.js .academic-home .portrait-switch.is-loading .portrait-noise {
+  animation: portrait-noise-fade 1.05s steps(20, end) 4s both;
+}
 .academic-home .portrait-switch img.is-portrait {
   object-fit: contain; background: white;
 }
@@ -232,6 +237,7 @@ html { scroll-behavior: smooth; background: #f3f6f9; }
   html { scroll-behavior: auto; }
   .academic-home .portrait-switch.is-denoising img,
   .academic-home .portrait-switch.is-denoising .portrait-noise { animation: none; }
+  .js .academic-home .portrait-switch.is-loading .portrait-noise { animation: none; }
 }
 .academic-home .home-sidebar .author__name,
 .academic-home .home-sidebar .author__bio,
