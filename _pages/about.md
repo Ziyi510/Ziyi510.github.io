@@ -109,3 +109,12 @@ Please see my [CV]({{ '/files/CV.pdf' | relative_url }}) for more details.
 </article>
 
 </section>
+
+<section id="misc" class="home-section" aria-labelledby="misc-title" markdown="1">
+
+# <span aria-hidden="true">🤿</span> Misc
+{: #misc-title}
+
+Outside of research, I am a scuba diver with a passion for underwater macro photography, always on the lookout for the ocean's smallest and most colorful creatures. You can find some of my work in my [gallery]({{ '/gallery/' | relative_url }}).
+
+</section>

@@ -1,0 +1,24 @@
+# Photo albums shown on /gallery/. Newest album first.
+- id: lembeh-2026
+  title: "Lembeh Strait, Indonesia"
+  caption: "Taken at Lembeh, Indonesia during 26–30 Jun. 2026."
+  folder: /images/gallery/lembeh-2026
+  photos:
+    - file: p6281057.jpg
+      alt: "A pink pygmy seahorse clinging to a sea fan"
+    - file: p6260535.jpg
+      alt: "A tiny green crab nestled between the knobs of a coral"
+    - file: p6270962.jpg
+      alt: "A small crab with purple-tipped claws among soft-coral polyps"
+    - file: p6271009.jpg
+      alt: "A black-and-white striped squat lobster perched on a pink feather star"
+    - file: p6281028.jpg
+      alt: "A tiny shrimp nestled deep within the folds of a coral"
+    - file: p6281286.jpg
+      alt: "A green leaf-sheep sea slug on algae"
+    - file: p6291416.jpg
+      alt: "A glowing blue nudibranch with white spots"
+    - file: p6291444.jpg
+      alt: "A translucent shrimp camouflaged among the bubbles of a bubble coral"
+    - file: p6291515.jpg
+      alt: "A yellow nudibranch with black-tipped cerata on green algae"

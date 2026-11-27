@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    {% include head.html %}
+    {% include head/custom.html %}
+    <link rel="preload" href="{{ '/assets/fonts/charis/charis-400-latin.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ '/assets/css/homepage.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+    <link rel="stylesheet" href="{{ '/assets/css/gallery.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  </head>
+  <body class="academic-home gallery-page">
+    <a class="skip-link" href="#gallery">Skip to content</a>
+    <main id="gallery" class="gallery-layout">
+      <a class="gallery-back" href="{{ '/' | relative_url }}#misc">&larr; Back to homepage</a>
+      <header class="gallery-header">
+        <h1><span aria-hidden="true">📷</span> Gallery</h1>
+        <p>Underwater macro photography by {{ site.name }}.</p>
+      </header>
+
+      {% for album in site.data.gallery %}
+      <section class="album" aria-labelledby="album-{{ album.id }}-title">
+        <h2 id="album-{{ album.id }}-title">{{ album.title }}</h2>
+        <p class="album-caption">{{ album.caption }}</p>
+
+        <div class="carousel" role="region" aria-roledescription="carousel" aria-label="{{ album.title }} photos">
+          <div class="carousel__viewport">
+            <ul class="carousel__track" tabindex="0" aria-live="off">
+              {% for photo in album.photos %}
+              {% capture src %}{{ album.folder }}/{{ photo.file }}{% endcapture %}
+              <li class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ forloop.index }} of {{ forloop.length }}">
+                <a href="{{ src | relative_url }}" target="_blank" rel="noopener" title="Open full resolution">
+                  <img src="{{ src | relative_url }}" alt="{{ photo.alt | escape }}" width="4000" height="3000" decoding="async"{% unless forloop.first %} loading="lazy"{% endunless %}>
+                </a>
+              </li>
+              {% endfor %}
+            </ul>
+            <button class="carousel__arrow carousel__arrow--prev" type="button" aria-label="Previous photo">&#8249;</button>
+            <button class="carousel__arrow carousel__arrow--next" type="button" aria-label="Next photo">&#8250;</button>
+            <button class="carousel__toggle" type="button" aria-label="Pause slideshow" aria-pressed="false">
+              <svg class="carousel__icon-pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
+              <svg class="carousel__icon-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.2v11.6a.8.8 0 0 0 1.2.7l9.3-5.8a.8.8 0 0 0 0-1.4L5.2 1.5A.8.8 0 0 0 4 2.2z"/></svg>
+            </button>
+            <p class="carousel__counter" aria-hidden="true"><span class="carousel__current">1</span> / {{ album.photos.size }}</p>
+          </div>
+
+          <div class="carousel__thumbs" role="group" aria-label="Choose photo">
+            {% for photo in album.photos %}
+            <button type="button" class="carousel__thumb" aria-label="Show photo {{ forloop.index }}: {{ photo.alt | escape }}"{% if forloop.first %} aria-current="true"{% endif %}>
+              <img src="{{ album.folder | append: '/thumbs/' | append: photo.file | relative_url }}" alt="" width="480" height="360" loading="lazy">
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+      {% endfor %}
+
+      <footer class="home-footer">
+        <p>Copyright &copy; {{ site.time | date: '%Y' }} {{ site.name }}. All rights reserved.</p>
+      </footer>
+    </main>
+    <script src="{{ '/assets/js/gallery.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+  </body>
+</html>

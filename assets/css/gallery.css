@@ -1,0 +1,91 @@
+/* Gallery page: builds on the tokens and fonts in homepage.css. */
+.gallery-layout { max-width: 1080px; margin: 0 auto; padding: 36px 32px 0; }
+.academic-home .gallery-back { display: inline-block; margin-bottom: 22px; font-size: var(--fs-sm); font-weight: 700; }
+.gallery-header { margin-bottom: 30px; padding-bottom: 12px; border-bottom: 3px solid var(--home-blue); }
+.academic-home .gallery-header h1 {
+  margin: 0 0 6px; color: var(--home-heading); font-size: var(--fs-xl); font-weight: 700;
+  line-height: 1.3; letter-spacing: .08em; text-transform: uppercase;
+}
+.gallery-header p { margin: 0; color: var(--home-muted); font-size: var(--fs-sm); }
+
+.album { margin: 0 0 44px; }
+.academic-home .album h2 { margin: 0 0 2px; padding: 0; border: 0; color: var(--home-text); font-size: var(--fs-lg); }
+.album-caption { margin: 0 0 16px; color: var(--home-muted); font-size: var(--fs-sm); font-style: italic; }
+
+.carousel { --carousel-bg: #05090d; }
+.carousel__viewport {
+  position: relative; overflow: hidden; border-radius: 14px; background: var(--carousel-bg);
+  box-shadow: 0 10px 30px rgba(20, 35, 50, .18);
+}
+.carousel__track {
+  display: flex; margin: 0; padding: 0; list-style: none;
+  overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.carousel__track::-webkit-scrollbar { display: none; }
+.carousel__track:focus-visible { outline: 3px solid var(--home-blue); outline-offset: -3px; }
+.carousel__slide { flex: 0 0 100%; margin: 0; scroll-snap-align: center; scroll-snap-stop: always; }
+.carousel__slide a { display: block; cursor: zoom-in; }
+.carousel__slide img {
+  display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; max-height: 78vh;
+  object-fit: contain; background: var(--carousel-bg);
+}
+
+.carousel__arrow, .carousel__toggle {
+  position: absolute; display: grid; place-items: center; padding: 0; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .25); border-radius: 50%;
+  background: rgba(10, 18, 26, .55); color: white; font-family: inherit;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  opacity: .8; transition: opacity .2s, background-color .2s;
+}
+.carousel__arrow:hover, .carousel__toggle:hover,
+.carousel__arrow:focus-visible, .carousel__toggle:focus-visible { opacity: 1; background: rgba(10, 18, 26, .8); }
+.carousel__arrow:focus-visible, .carousel__toggle:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.carousel__arrow { top: 50%; width: 46px; height: 46px; margin-top: -23px; font-size: 32px; line-height: 1; }
+.carousel__arrow--prev { left: 14px; }
+.carousel__arrow--next { right: 14px; }
+.carousel__toggle { right: 14px; bottom: 14px; width: 34px; height: 34px; }
+.carousel__toggle svg { fill: currentColor; }
+.carousel__toggle .carousel__icon-play,
+.carousel__toggle[aria-pressed='true'] .carousel__icon-pause { display: none; }
+.carousel__toggle[aria-pressed='true'] .carousel__icon-play { display: block; margin-left: 2px; }
+.carousel__counter {
+  position: absolute; left: 14px; bottom: 14px; margin: 0; padding: 3px 10px; border-radius: 999px;
+  background: rgba(10, 18, 26, .55); color: white; font-size: var(--fs-xs); font-variant-numeric: tabular-nums;
+}
+
+/* One row of thumbnails: nine fill the width on desktop, the rest scroll sideways. */
+.carousel__thumbs {
+  --thumb-gap: 10px;
+  position: relative; display: flex; gap: var(--thumb-gap);
+  margin-top: 12px; padding: 2px 2px 14px;
+  overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity; scroll-padding-inline: 2px;
+  scrollbar-width: thin; scrollbar-color: #b3c3d3 transparent;
+}
+.carousel__thumbs::-webkit-scrollbar { height: 6px; }
+.carousel__thumbs::-webkit-scrollbar-thumb { background: #b3c3d3; border-radius: 3px; }
+.carousel__thumbs::-webkit-scrollbar-track { background: transparent; }
+.carousel__thumb {
+  flex: 0 0 max(96px, calc((100% - 8 * var(--thumb-gap)) / 9)); scroll-snap-align: start;
+  display: block; padding: 0; cursor: pointer; overflow: hidden;
+  border: 2px solid transparent; border-radius: 8px; background: var(--carousel-bg);
+  opacity: .55; transition: opacity .2s, border-color .2s;
+}
+.carousel__thumb img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.carousel__thumb:hover { opacity: .85; }
+.carousel__thumb[aria-current='true'] { opacity: 1; border-color: var(--home-blue); }
+.carousel__thumb:focus-visible { outline: 2px solid var(--home-blue); outline-offset: 2px; }
+
+@media (max-width: 800px) {
+  .gallery-layout { padding: 24px 22px 0; }
+  .carousel__arrow { width: 38px; height: 38px; margin-top: -19px; font-size: 26px; }
+  .carousel__arrow--prev { left: 8px; }
+  .carousel__arrow--next { right: 8px; }
+  .carousel__thumbs { --thumb-gap: 6px; }
+  .carousel__thumb { flex-basis: 76px; }
+}
+@media (max-width: 420px) {
+  .gallery-layout { padding: 22px 16px 0; }
+  .carousel__viewport { border-radius: 10px; }
+}

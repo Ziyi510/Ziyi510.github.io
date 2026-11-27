@@ -32,7 +32,7 @@ author:
   pronouns         : # example: "she/her"  
   bio              : "Master's student in Computer Engineering at NUS"
   location         : "Singapore"
-  employer         : "National University of Singapore"
+  employer         : # "National University of Singapore"
   uri              : # URL
   email            : "yang_ziyi [at] u.nus.edu"
 
