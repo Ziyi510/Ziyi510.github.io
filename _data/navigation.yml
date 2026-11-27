@@ -21,3 +21,6 @@ home:
   - title: "Education"
     id: education
     icon: "🏫"
+  - title: "Gallery"
+    url: /gallery/
+    icon: "📷"

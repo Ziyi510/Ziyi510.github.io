@@ -16,7 +16,7 @@
           <p class="outline-title"><span aria-hidden="true">📘</span> Outline</p>
           <ol>
             {% for item in site.data.navigation.home %}
-            <li><a href="#{{ item.id }}"><span aria-hidden="true">{{ item.icon }}</span> {{ item.title }}</a></li>
+            <li><a href="{% if item.url %}{{ item.url | relative_url }}{% else %}#{{ item.id }}{% endif %}"><span aria-hidden="true">{{ item.icon }}</span> {{ item.title }}</a></li>
             {% endfor %}
           </ol>
         </nav>
