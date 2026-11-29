@@ -123,3 +123,14 @@ test('visits from cloud networks are skipped and only tallied per network', asyn
   await worker.fetch(visit(), env);
   assert.equal(count(), 1);
 });
+test('every listed site origin may count, and CORS echoes the matching one', async t => {
+  const { env, count } = setup(t);
+  const both = { ...env, SITE_ORIGIN: 'https://yang-ziyi.com, ' + site };
+  const preflight = await worker.fetch(new Request('https://example.workers.dev/api/visit', { method: 'OPTIONS', headers: { Origin: 'https://yang-ziyi.com' } }), both);
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), 'https://yang-ziyi.com');
+  assert.equal((await worker.fetch(visit('192.0.2.1', 'https://yang-ziyi.com'), both)).status, 204);
+  assert.equal((await worker.fetch(visit('192.0.2.2', site), both)).status, 204);
+  assert.equal((await worker.fetch(visit('192.0.2.3', 'https://evil.example'), both)).status, 403);
+  assert.equal(count(), 2);
+});

@@ -18,8 +18,12 @@ const DATACENTER_ASNS = new Set([
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    // SITE_ORIGIN may list several comma-separated origins (e.g. a domain move).
+    const origins = String(env.SITE_ORIGIN || '').split(',').map(o => o.trim()).filter(Boolean);
+    const origin = request.headers.get('Origin');
+    const allowed = origins.includes(origin);
     const headers = {
-      'Access-Control-Allow-Origin': env.SITE_ORIGIN,
+      'Access-Control-Allow-Origin': allowed ? origin : origins[0],
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Vary': 'Origin',
@@ -29,11 +33,10 @@ export default {
     });
     if (pathname !== '/api/visit' && pathname !== '/api/visitors') return reply('Not found', 404);
     if (request.method === 'OPTIONS') {
-      return request.headers.get('Origin') === env.SITE_ORIGIN
-        ? reply(null, 204) : reply('Forbidden', 403);
+      return allowed ? reply(null, 204) : reply('Forbidden', 403);
     }
     if (pathname === '/api/visit' && request.method === 'POST') {
-      if (request.headers.get('Origin') !== env.SITE_ORIGIN) return reply('Forbidden', 403);
+      if (!allowed) return reply('Forbidden', 403);
       if (BOTS.test(request.headers.get('User-Agent') || '')) return reply(null, 204);
       const asn = Number((request.cf || {}).asn);
       if (DATACENTER_ASNS.has(asn)) {

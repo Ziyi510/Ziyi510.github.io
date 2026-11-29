@@ -3,6 +3,7 @@ main = "src/index.mjs"
 compatibility_date = "2026-10-15"
 workers_dev = true
 preview_urls = false
+routes = [{ pattern = "stats.yang-ziyi.com", custom_domain = true }]
 
 [observability]
 enabled = true
@@ -11,7 +12,7 @@ enabled = true
 enabled = true
 
 [vars]
-SITE_ORIGIN = "https://ziyi510.github.io"
+SITE_ORIGIN = "https://yang-ziyi.com,https://ziyi510.github.io"
 VISIT_WINDOW_SECONDS = "86400"
 
 [[d1_databases]]

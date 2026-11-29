@@ -5,9 +5,9 @@
 ## 当前配置
 
 - Worker：`ziyi510-visitors`
-- 接口地址：`https://ziyi510-visitors.yzy23072018.workers.dev`
+- 接口地址：`https://stats.yang-ziyi.com`（Worker 自定义域名，由 `wrangler.toml` 的 `routes` 配置；`workers.dev` 地址在中国大陆被屏蔽，仅作备用）
 - D1：`ziyi510-visitors`，绑定名称 `DB`
-- 允许计数的站点：`https://ziyi510.github.io`
+- 允许计数的站点：`https://yang-ziyi.com`，以及迁移期间的 `https://ziyi510.github.io`（`SITE_ORIGIN` 可用逗号分隔多个来源）
 
 数据库和接口地址已配置在仓库中。已有数据库无须重复创建。
 
