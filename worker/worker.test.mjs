@@ -12,7 +12,8 @@ function setup(t) {
   const clock = { now: 1800000000000 };
   t.mock.method(Date, 'now', () => clock.now);
   const env = { SITE_ORIGIN: site, IP_HASH_SECRET: 'test-only-secret', VISIT_WINDOW_SECONDS: '86400', DB: {
-    prepare(sql) { return { sql, values: [], bind(...values) { this.values = values; return this; } }; },
+    prepare(sql) { return { sql, values: [], bind(...values) { this.values = values; return this; },
+      async run() { return env.DB.batch([this]); } }; },
     async batch(items) {
       db.exec('BEGIN');
       try {
@@ -31,7 +32,7 @@ function visit(ip = '192.0.2.1', origin = site) {
     method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0', 'CF-Connecting-IP': ip },
     body: JSON.stringify({ first: false }), // Cached clients cannot override server-side counting.
   });
-  request.cf = { country: 'SG', city: 'Singapore', latitude: '1.3521', longitude: '103.8198' };
+  request.cf = { country: 'SG', city: 'Singapore', latitude: '1.3521', longitude: '103.8198', asn: 7473, asOrganization: 'Singtel' };
   return request;
 }
 async function stats(env) {
@@ -104,6 +105,21 @@ test('a failed location write rolls back both the counter and dedupe claim', asy
   assert.equal(count(), 0);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM visit_dedupe').get().n, 0);
   db.exec('DROP TRIGGER fail_place');
+  await worker.fetch(visit(), env);
+  assert.equal(count(), 1);
+});
+test('visits from cloud networks are skipped and only tallied per network', async t => {
+  const { env, db, count } = setup(t);
+  for (const ip of ['198.51.100.1', '198.51.100.2']) {
+    const crawler = visit(ip);
+    crawler.headers.set('Accept-Language', 'en-US,en;q=0.9');
+    crawler.cf = { country: 'US', city: 'Council Bluffs', latitude: '41.26', longitude: '-95.86', asn: 396982, asOrganization: 'Google Cloud' };
+    assert.equal((await worker.fetch(crawler, env)).status, 204);
+  }
+  assert.equal(count(), 0);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM places').get().n, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM visit_dedupe').get().n, 0);
+  assert.deepEqual({ ...db.prepare('SELECT asn, lang, org, n FROM skipped_networks').get() }, { asn: 396982, lang: 'en-US', org: 'Google Cloud', n: 2 });
   await worker.fetch(visit(), env);
   assert.equal(count(), 1);
 });

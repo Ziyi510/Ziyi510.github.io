@@ -16,7 +16,7 @@
 ```sh
 cd /Users/ziyi/Documents/Ziyi510.github.io/worker
 npx wrangler@4 login --device --scopes account:read user:read workers:write workers_scripts:write d1:write
-npx wrangler@4 d1 execute ziyi510-visitors --remote --command "$(cat schema.sql)"
+npx wrangler@4 d1 execute ziyi510-visitors --remote --file schema.sql
 npx wrangler@4 deploy
 ```
 
@@ -33,7 +33,7 @@ npx wrangler@4 d1 create ziyi510-visitors
 将返回的数据库 UUID 填到 `wrangler.toml` 的 `database_id`，然后运行：
 
 ```sh
-npx wrangler@4 d1 execute ziyi510-visitors --remote --command "$(cat schema.sql)"
+npx wrangler@4 d1 execute ziyi510-visitors --remote --file schema.sql
 openssl rand -hex 32 | npx wrangler@4 secret put IP_HASH_SECRET
 npx wrangler@4 deploy
 ```
@@ -48,6 +48,7 @@ npx wrangler@4 deploy
 - 本地预览只读取，不增加浏览量。接口未配置时显示现有底图；请求失败会明确提示统计暂不可用。
 - 使用 Cloudflare 提供的城市级地理位置；不存原始 IP。D1 临时保存由服务端密钥计算的 HMAC-SHA256 摘要，过期记录在后续访问时清理，不在公开接口返回。此版本未包含参考站额外的中国 IP 地理库，城市定位可能有偏差。
 - 浏览量接口校验网站 Origin，过滤常见机器人；Origin 和浏览器标记可被伪造，计数不用于审计或计费。
+- 来自云服务和机房网络（Google Cloud、AWS、Azure 等，按 Cloudflare 提供的 ASN 判断，名单见 `src/index.mjs` 的 `DATACENTER_ASNS`）的访问不计数。这类请求多为以普通 Chrome 身份运行脚本的爬虫，User-Agent 过滤拦不住。被跳过的请求只按网络和浏览器语言（Accept-Language 的第一项）累计次数，存于 `skipped_networks` 表，可用 `npx wrangler@4 d1 execute ziyi510-visitors --remote --command "SELECT * FROM skipped_networks ORDER BY n DESC"` 查看。若某云网络下 `zh-CN` 等非 `en-US` 语言很多，多半是用代理的真人，可考虑把该 ASN 移出名单。部署此版本前先执行一次 `schema.sql` 建表。
 - 公开接口只提供汇总数据，访问记录不会包含姓名或浏览器标识。
 
 ## 检查

@@ -2,6 +2,18 @@
    Count each IP once per rolling window. Store city aggregates and temporary
    keyed IP digests, never raw IP addresses. */
 const BOTS = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wget|python/i;
+// Cloud and hosting networks. Headless crawlers there run the page's script with
+// an ordinary Chrome User-Agent, so the pattern above cannot catch them; real
+// visitors arrive from ISP and mobile networks. (VPN/Private Relay egress such as
+// Cloudflare 13335 or Akamai 36183 is deliberately not listed.)
+const DATACENTER_ASNS = new Set([
+  15169, 19527, 36040, 36384, 36492, 139070, 139190, 396982, // Google, Google Cloud
+  7224, 8987, 14618, 16509, 38895,                            // Amazon / AWS
+  8068, 8069, 8075,                                           // Microsoft / Azure
+  31898,                                                      // Oracle Cloud
+  14061, 20473, 63949, 51167, 12876, 24940, 213230, 16276, 60781, // DigitalOcean, Vultr, Linode, Contabo, Scaleway, Hetzner, OVH, Leaseweb
+  37963, 45102, 45090, 132203, 136907, 396986, 32934,          // Alibaba, Tencent, Huawei Cloud, ByteDance, Meta
+]);
 
 export default {
   async fetch(request, env) {
@@ -23,6 +35,17 @@ export default {
     if (pathname === '/api/visit' && request.method === 'POST') {
       if (request.headers.get('Origin') !== env.SITE_ORIGIN) return reply('Forbidden', 403);
       if (BOTS.test(request.headers.get('User-Agent') || '')) return reply(null, 204);
+      const asn = Number((request.cf || {}).asn);
+      if (DATACENTER_ASNS.has(asn)) {
+        // Keep only a tally per network and browser language, to check the filter:
+        // crawlers mostly send en-US, people behind a cloud-hosted proxy their own.
+        const lang = (request.headers.get('Accept-Language') || '').split(/[,;]/)[0].trim().slice(0, 16);
+        await env.DB.prepare(
+          'INSERT INTO skipped_networks (asn, lang, org, n, last) VALUES (?1, ?2, ?3, 1, ?4) ' +
+          'ON CONFLICT (asn, lang) DO UPDATE SET n = n + 1, org = excluded.org, last = excluded.last'
+        ).bind(asn, lang, String(request.cf.asOrganization || ''), Date.now()).run();
+        return reply(null, 204);
+      }
       const ip = request.headers.get('CF-Connecting-IP');
       if (!ip) return reply('Missing visitor address', 400);
       if (!env.IP_HASH_SECRET) return reply('Counter not configured', 503);
