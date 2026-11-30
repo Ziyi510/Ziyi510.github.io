@@ -78,8 +78,7 @@
   const W = 512, H = 512;         // canvas size; calibration was done on a 512px canvas
   const PX = W / 512;
 
-  const STEPS = 20;               // steps when switching; step k shows sigma = 1 - k/STEPS
-  const STEPS_INTRO = 24;         // steps for the play on page load (24 x DT = 1.2 s)
+  const STEPS = 24;               // steps per play (24 x DT = 1.2 s); step k shows sigma = 1 - k/STEPS
   const DT = 50;                  // ms per step: a whole number of frames at 60 and 120 Hz
   const COARSE = 16;              // block side (px) at sigma=1; a power of two dividing W
   const CHROMA = 0.62;            // share of noise common to all channels
@@ -307,7 +306,8 @@
   /* Fixed schedule: step k shows k x DT ms after start, at sigma = 1 - k/steps. Each
      animation frame works out the current step and redraws only when it changes, so
      render time never stretches the animation. A newer play (run) stops this one. */
-  function play(run, steps) {
+  function play(run) {
+    const steps = STEPS;
     let start = -1, shown = 0;
     render(1);
     requestAnimationFrame(function tick(now) {
@@ -321,7 +321,7 @@
 
   let current = 0;
   let sequence = 0;
-  async function show(index, steps) {
+  async function show(index) {
     const run = ++sequence;
     const p = pictures[index];
     try {
@@ -348,11 +348,11 @@
     prepare(p);
     buildNoise();
     pic = p;
-    play(run, steps);             // draws the sigma=1 frame before the cover comes off
+    play(run);                    // draws the sigma=1 frame before the cover comes off
     button.classList.add('fx-on');
     button.classList.remove('is-loading');
   }
 
-  button.addEventListener('click', () => show(1 - current, STEPS));
-  show(0, STEPS_INTRO);
+  button.addEventListener('click', () => show(1 - current));
+  show(0);
 })();
