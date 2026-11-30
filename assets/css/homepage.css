@@ -12,13 +12,41 @@
   font-family: 'Charis SIL'; font-style: italic; font-weight: 400; font-display: swap;
   src: url('../fonts/charis/charis-400i-latin.woff2') format('woff2');
 }
+/* Until Charis arrives the page shows a system serif. These faces scale it to
+   Charis's widths and line metrics so the swap does not visibly resize or rewrap
+   text: Georgia on Apple and Windows devices, Noto Serif on Android. */
+@font-face {
+  font-family: 'Charis Fallback'; font-style: normal; font-weight: 400;
+  src: local('Georgia'); size-adjust: 100.6%; ascent-override: 118.9%; descent-override: 43.7%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Charis Fallback'; font-style: normal; font-weight: 700;
+  src: local('Georgia Bold'), local('Georgia-Bold'); size-adjust: 93.1%; ascent-override: 128.5%; descent-override: 47.2%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Charis Fallback'; font-style: italic; font-weight: 400;
+  src: local('Georgia Italic'), local('Georgia-Italic'); size-adjust: 93%; ascent-override: 128.6%; descent-override: 47.3%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Charis Fallback Android'; font-style: normal; font-weight: 400;
+  src: local('Noto Serif'), local('NotoSerif-Regular'); size-adjust: 94.5%; ascent-override: 126.6%; descent-override: 46.5%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Charis Fallback Android'; font-style: normal; font-weight: 700;
+  src: local('Noto Serif Bold'), local('NotoSerif-Bold'); size-adjust: 95.5%; ascent-override: 125.3%; descent-override: 46%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Charis Fallback Android'; font-style: italic; font-weight: 400;
+  src: local('Noto Serif Italic'), local('NotoSerif-Italic'); size-adjust: 91.2%; ascent-override: 131.2%; descent-override: 48.2%; line-gap-override: 0%;
+}
 html { scroll-behavior: smooth; background: #f3f6f9; }
 .academic-home {
   --home-bg: #f3f6f9; --home-text: #232a31; --home-muted: #637180;
   --home-blue: #3071b5; --home-heading: #224b77; --home-border: #dbe3eb;
   --fs-xs: 13px; --fs-sm: 15px; --fs-md: 17px; --fs-lg: 20px; --fs-xl: 24px;
   margin: 0; padding: 0; background: var(--home-bg); color: var(--home-text);
-  font-family: 'Charis SIL', Georgia, serif; font-size: var(--fs-md); line-height: 1.68;
+  --home-font: 'Charis SIL', 'Charis Fallback', 'Charis Fallback Android', Georgia, serif;
+  font-family: var(--home-font); font-size: var(--fs-md); line-height: 1.68;
   -webkit-font-smoothing: antialiased; overflow-wrap: break-word;
 }
 .academic-home * { box-sizing: border-box; }
@@ -257,7 +285,7 @@ html { scroll-behavior: smooth; background: #f3f6f9; }
 .academic-home .home-sidebar .author__name,
 .academic-home .home-sidebar .author__bio,
 .academic-home .home-sidebar .author__urls li {
-  font-family: 'Charis SIL', Georgia, serif;
+  font-family: var(--home-font);
 }
 
 #visitor-map { position: relative; width: 100%; }
