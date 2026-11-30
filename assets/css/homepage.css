@@ -81,7 +81,7 @@ html { scroll-behavior: smooth; background: #f3f6f9; }
 .academic-home .portrait-switch:hover { box-shadow: 0 10px 28px rgba(35,52,70,.16); }
 .academic-home .portrait-switch:focus-visible { outline: 2px solid var(--home-blue); outline-offset: 4px; }
 .academic-home .portrait-switch img,
-.academic-home .portrait-switch .portrait-noise {
+.academic-home .portrait-switch .portrait-fx {
   display: block; position: absolute; inset: 5px; width: calc(100% - 10px);
   height: calc(100% - 10px); border-radius: 50%;
 }
@@ -89,52 +89,23 @@ html { scroll-behavior: smooth; background: #f3f6f9; }
   max-width: none; padding: 0; border: 0; object-fit: cover;
   user-select: none; -webkit-user-drag: none;
 }
-.academic-home .portrait-switch .portrait-noise {
-  opacity: 0; pointer-events: none;
-  background: #888 url('../../images/portrait-noise.png') repeat;
-  background-size: 180px 180px;
-}
-/* Until the opening animation starts, keep the photo under the noise layer so
-   it never flashes in clear first. If the script never runs, fade out after 4s. */
-.js .academic-home .portrait-switch.is-loading .portrait-noise {
-  animation: portrait-cover-timeout .4s ease-out 4s both;
-}
-/* Own name on purpose: reusing portrait-noise-fade would make the opening
-   animation continue this one's elapsed time instead of starting over. */
-@keyframes portrait-cover-timeout {
-  0% { opacity: 1; }
-  100% { opacity: 0; }
-}
 .academic-home .portrait-switch img.is-portrait {
   object-fit: contain; background: white;
 }
-/* Denoising length; keep each step around 50ms when changing the duration. */
-.academic-home .portrait-switch { --denoise-duration: 1.6s; --denoise-steps: 30; }
-.academic-home .portrait-switch.is-denoising img {
-  animation: portrait-resolve var(--denoise-duration) steps(var(--denoise-steps), end) both;
+/* Denoising canvas (homepage.js). It stays up after each play, showing the
+   finished picture, so the image underneath only matters without it. */
+.academic-home .portrait-switch .portrait-fx {
+  opacity: 0; pointer-events: none; background: #808080;
 }
-.academic-home .portrait-switch.is-denoising .portrait-noise {
-  animation: portrait-noise-fade var(--denoise-duration) steps(var(--denoise-steps), end) both,
-             portrait-noise-shift .12s steps(2, end) infinite;
+.academic-home .portrait-switch.fx-on .portrait-fx { opacity: 1; }
+/* Until the first noise frame is drawn, the canvas's grey covers the photo so it
+   never flashes in clear first. If the script never runs, fade out after 4s. */
+.js .academic-home .portrait-switch.is-loading .portrait-fx {
+  animation: portrait-cover-timeout .4s ease-out 4s both;
 }
-@keyframes portrait-resolve {
-  0% { filter: blur(12px); }
-  45% { filter: blur(4px); }
-  75% { filter: blur(1px); }
-  100% { filter: blur(0); }
-}
-@keyframes portrait-noise-fade {
+@keyframes portrait-cover-timeout {
   0% { opacity: 1; }
-  15% { opacity: .72; }
-  30% { opacity: .43; }
-  50% { opacity: .17; }
-  75% { opacity: .05; }
   100% { opacity: 0; }
-}
-@keyframes portrait-noise-shift {
-  0% { background-position: 0 0; }
-  50% { background-position: 53px -31px; }
-  100% { background-position: -37px 67px; }
 }
 .academic-home .author__content { display: block; padding: 0; text-align: center; }
 .academic-home .author__name { margin: 0 0 12px; font-size: var(--fs-xl); line-height: 1.3; }
@@ -237,7 +208,7 @@ html { scroll-behavior: smooth; background: #f3f6f9; }
   .academic-home .author__avatar { grid-row: 1 / 3; }
   .academic-home .portrait-switch { width: 126px; padding: 3px; margin: 0; }
   .academic-home .portrait-switch img,
-  .academic-home .portrait-switch .portrait-noise { inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); }
+  .academic-home .portrait-switch .portrait-fx { inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); }
   .academic-home .author__content { text-align: left; }
   .academic-home .author__name { font-size: var(--fs-xl); margin: 0 0 5px; }
   .academic-home .author__bio { margin: 0 0 10px; font-size: var(--fs-sm); }
@@ -282,9 +253,7 @@ html { scroll-behavior: smooth; background: #f3f6f9; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .academic-home .portrait-switch.is-denoising img,
-  .academic-home .portrait-switch.is-denoising .portrait-noise { animation: none; }
-  .js .academic-home .portrait-switch.is-loading .portrait-noise { animation: none; }
+  .js .academic-home .portrait-switch.is-loading .portrait-fx { animation: none; }
 }
 .academic-home .home-sidebar .author__name,
 .academic-home .home-sidebar .author__bio,

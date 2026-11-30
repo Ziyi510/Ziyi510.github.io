@@ -10,11 +10,12 @@
     {% if include.interactive_avatar %}
     <button class="portrait-switch is-loading" type="button"
             data-alternate-src="{{ '/images/photo_YangZiyi.jpg' | relative_url }}"
-            data-noise-src="{{ '/images/portrait-noise.png' | relative_url }}"
+            data-alternate-face="0.50 0.43"
             aria-label="Show portrait photo" title="Switch profile picture">
       <img src="{{ author.avatar | prepend: '/images/' | relative_url }}"
-           alt="{{ author.name }}" fetchpriority="high" draggable="false" />
-      <span class="portrait-noise" aria-hidden="true"></span>
+           alt="{{ author.name }}" fetchpriority="high" draggable="false"
+           data-fx-face="0.48 0.57" />
+      <canvas class="portrait-fx" width="512" height="512" aria-hidden="true"></canvas>
     </button>
     {% elsif author.avatar contains "://" %}
     	<img src="{{ author.avatar }}" alt="{{ author.name }}"  fetchpriority="high" />
