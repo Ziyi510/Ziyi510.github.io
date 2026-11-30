@@ -50,6 +50,10 @@ html { scroll-behavior: smooth; background: #f3f6f9; }
   -webkit-font-smoothing: antialiased; overflow-wrap: break-word;
 }
 .academic-home * { box-sizing: border-box; }
+/* The theme animates every property of these elements for 0.2s. Safari styles the
+   page with main.css before this file arrives, so on every load the text visibly
+   animated from the theme's sizes to these. */
+.academic-home :where(b, i, strong, em, blockquote, p, q, span, figure, img, h1, h2, header, input, a, tr, td, button, .btn) { transition: none; }
 .academic-home h1, .academic-home h2, .academic-home h3,
 .academic-home p, .academic-home li { font-family: inherit; }
 .academic-home a { color: var(--home-blue); text-decoration: none; }
