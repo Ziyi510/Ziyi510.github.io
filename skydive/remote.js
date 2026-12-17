@@ -15,6 +15,8 @@
     else localStorage.removeItem("skydive_api");
   }
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  // the key link opened in a tab that already shows this page only changes the hash: read it again
+  window.addEventListener("hashchange", () => location.reload());
   const key = localStorage.getItem("skydive_key");
   const base = (localStorage.getItem("skydive_api") || window.SKYDIVE_API || "").replace(/\/+$/, "");
 
