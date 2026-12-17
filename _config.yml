@@ -238,6 +238,11 @@ collections:
 
 # These settings control how pages and collections are included in the site
 defaults:
+  # skydive/: the robot-hand control page (written by Show-Hand lrd/skydive_v0/tools/export_page.py); not in the sitemap
+  - scope:
+      path: "skydive"
+    values:
+      sitemap: false
   # _posts
   - scope:
       path: ""

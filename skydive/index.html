@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skydive</title>
+<!-- skydive page: written by lrd/skydive_v0/tools/export_page.py (version b4f7b5994f); edit the board's files, not this folder -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="common.css?v=b4f7b5994f">
+<style>
+  .left { flex-basis: 47%; }
+  /* the fixed camera panel: always the newest picture, whatever the request text below is scrolled to */
+  .cam { flex: none; padding: 8px 10px 6px; border-bottom: 1px solid var(--line); background: #0f1216; }
+  .camhead { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; min-height: 30px; }
+  .camhead .seg button { min-height: 28px; padding: 2px 10px; font-size: 13px; }
+  .camimg { height: 43vh; display: flex; align-items: center; justify-content: center; background: #000;
+    border-radius: 6px; overflow: hidden; }
+  .camimg img { max-width: 100%; max-height: 100%; cursor: zoom-in; }
+  .camimg .none { color: var(--dim); padding: 16px; white-space: pre-wrap; font-family: var(--mono); font-size: 13px;
+    max-height: 100%; overflow: auto; align-self: stretch; width: 100%; }
+  .camcap { font-size: 13px; margin-top: 4px; color: var(--dim); }
+  body.real .camimg { height: 34vh; }
+  /* real hand: fingertip forces, live from the hand server */
+  .force { flex: none; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  .force .fhead { display: flex; gap: 10px; align-items: center; font-size: 13px; margin-bottom: 4px; }
+  .force .cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .fcard { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font-size: 12px; }
+  .fcard.touch { border-color: #ffb020; }
+  .fcard .fn { font-weight: 700; font-size: 13px; }
+  .fcard .fz { font-size: 18px; font-weight: 700; font-family: var(--mono); }
+  .fcard canvas { width: 100%; height: 44px; image-rendering: pixelated; background: #000; border-radius: 3px; display: block; }
+  .fcard .stall { color: #ff8a8a; font-weight: 700; }
+  button.estop { background: #b00020; border-color: #ff5d5d; font-weight: 800; letter-spacing: .03em; }
+  #judge textarea { width: 100%; height: 54px; margin-top: 6px; }
+  #req .rp { display: inline-block; width: 49.5%; vertical-align: top; padding: 2px; }
+  #req .rp img { width: 100%; cursor: zoom-in; border-radius: 4px; }
+  #req .rt { margin: 6px 0; }
+  #hand table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  #hand td, #hand th { border-bottom: 1px solid var(--line); padding: 1px 6px; text-align: left; }
+  #hand th { color: var(--dim); font-weight: 600; }
+  #hand tr.off td { color: #ffd479; }
+  #builder { flex: 1; overflow: auto; padding: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 10px; }
+  .card .head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .card .head input.name { width: 140px; } .card .head input.goal { flex: 1; min-width: 220px; }
+  .seg { display: inline-flex; gap: 2px; }
+  .seg button { min-height: 30px; padding: 3px 9px; }
+  .frow { border-top: 1px solid var(--line); padding: 6px 0 4px; }
+  .frow .fname { min-width: 92px; font-weight: 700; }
+  .field { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 4px 18px; padding: 4px 6px;
+    background: var(--panel2); border-radius: 6px; }
+  .field .lbl { min-width: 64px; font-weight: 600; color: #cfe3ff; }
+  input[type=number] { width: 74px; flex: none; }
+  .note { color: var(--dim); font-size: 13px; }
+  .delta { color: #ffe066; font-size: 13px; font-family: var(--mono); }
+  .add button { min-height: 28px; padding: 2px 8px; font-size: 13px; }
+  .x { min-height: 26px; padding: 0 8px; margin-left: auto; }
+  #preview { max-height: 150px; overflow: auto; }
+  .bar { padding: 8px 10px; border-top: 1px solid var(--line); background: #0f1216; }
+</style>
+</head>
+<body>
+<header>
+  <span class="title">B · lrd · GUI</span>
+  <span class="task" id="task">…</span>
+  <span class="count" id="count"></span>
+  <span class="chip booting" id="chip">starting</span>
+  <button id="btn-estop" class="estop hidden" title="Emergency stop: the hand holds where it is and refuses moves until it is reset on the hand server's page">STOP HAND</button>
+  <button id="btn-halt" class="danger" title="End the whole episode now">End episode</button>
+</header>
+<main>
+  <section class="left">
+    <div class="cam" id="cam">
+      <div class="camhead"><b>Camera</b><span class="seg" id="cambtns"></span></div>
+      <div class="camimg" id="camimg"><div class="none">No picture yet.</div></div>
+      <div class="camcap" id="camcap"></div>
+    </div>
+    <div class="force hidden" id="force">
+      <div class="fhead"><b>Fingertip forces</b><span id="fstat" class="muted"></span>
+        <button id="btn-zero" style="min-height:24px;padding:0 8px;font-size:12px;margin-left:auto"
+          title="Take the current values as zero for the Δ column (this page only; the hand and the controller are not affected)">zero Δ</button></div>
+      <div class="cards" id="fcards"></div>
+    </div>
+    <div class="tabs" id="ltabs">
+      <button data-pane="p-req" class="on">Request (text + pictures)</button>
+      <button data-pane="p-sys">Prompt (rules)</button>
+    </div>
+    <div class="pane" id="p-req"><div id="bootlog" class="mono muted"></div><div id="req"></div></div>
+    <div class="pane hidden" id="p-sys"><pre id="sysprompt"></pre></div>
+  </section>
+  <section class="right">
+    <div style="padding:10px 10px 0">
+      <div id="banner" class="banner wait">Starting the simulator…</div>
+      <details class="box" id="hand" open><summary><h2 style="display:inline" id="handtitle">Hand now (target = what
+        the controller holds it to; measured = where it is)</h2></summary><div id="handtab"></div></details>
+    </div>
+    <div id="judge" class="box hidden" style="margin:0 10px 8px">
+      <h2>Your judgement of the result (the real hand has no automatic judge)</h2>
+      <div class="row"><span class="seg" id="judgebtns"></span><button id="btn-judge" class="primary">Save</button>
+        <span id="judgemsg" class="muted"></span></div>
+      <textarea id="judgenote" placeholder="what you saw (optional)"></textarea>
+    </div>
+    <div id="builder"></div>
+    <div class="bar">
+      <details><summary class="muted">The JSON this form sends (read-only)</summary><pre id="preview" class="mono"></pre></details>
+      <div class="row" style="margin-top:6px">
+        <button id="btn-check">Check</button>
+        <button class="primary" id="btn-send" disabled>Send ▶</button>
+        <span id="msg" class="errors"></span>
+      </div>
+    </div>
+  </section>
+</main>
+<script>window.SKYDIVE_API = "https://skydive-api.yang-ziyi.com"; window.SKYDIVE_VERSION = "b4f7b5994f";</script>
+<script src="remote.js?v=b4f7b5994f"></script>
+</body>
+</html>
