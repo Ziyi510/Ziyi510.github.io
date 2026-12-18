@@ -412,16 +412,22 @@ function setupText(r) {
            : "No task yet: the setup (which hand, the mount, the camera, REACH) appears here when a task starts.";
 }
 
-// ---- the "Task setup" window: this task's setup only (the method's rules and how to use the page are in the prompt
-// Skydive got before it started), as large as fits without scrolling; a click outside the window, or Esc, closes it
-function openPrompt() {
+// ---- the prompt window: this task's setup + the Skydive prompt (the page, the method's rules), sized to fit
+// without scrolling; a click anywhere outside the window, or Esc, closes it
+let PROMPT_TEXT = window.SKYDIVE_PROMPT || null;
+async function openPrompt() {
+  if (!PROMPT_TEXT) {
+    try { const j = await api("/api/prompt"); if (j.text) PROMPT_TEXT = j.text; } catch (e) { /* the embedded one */ }
+  }
   const box = $("ptext");
   box.innerHTML = "";
-  box.append(el("span", {class: "setup"}, setupText(cur || LAST)));
+  box.append(el("span", {class: "h"}, "SETUP OF THIS TASK (from this task's request)\n"),
+             el("span", {class: "setup"}, setupText(cur || LAST) + "\n\n"),
+             el("span", {}, PROMPT_TEXT || "(the prompt could not be loaded)"));
   $("pwin").classList.remove("hidden");
-  for (let px = 18; px >= 10; px -= 0.5) {       // the largest text that fits in the window's columns
+  for (let px = 13; px >= 9; px -= 0.5) {        // the largest text that fits in the window's columns (at least 9 px)
     box.style.fontSize = px + "px";
-    box.style.columnWidth = Math.round(px * 30) + "px";
+    box.style.columnWidth = Math.round(px * 27) + "px";
     if (box.scrollWidth <= box.clientWidth + 2 && box.scrollHeight <= box.clientHeight + 2) break;
   }
 }
