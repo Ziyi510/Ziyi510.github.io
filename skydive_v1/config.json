@@ -1,0 +1,824 @@
+{
+ "_comment": "made by lrd/skydive_v1/tools/export_config.py; do not edit by hand; channels with lrd_v5/hardware/channels_real.json merged (the real hand)",
+ "geometry": {
+  "_comment": "3D model for the view_hand console. Joint positions, orientations and axes are copied from the RobotEra XHAND1 right-hand URDF (xhand_right.urdf, obtained from github.com/MandiZhao/dexmachina, MIT licence), converted from m to mm. Link shapes are simplified capsules sized from the URDF meshes. Frame = URDF base link: origin at the wrist, fingers along -z, palm (pad) side +y, thumb side +x. 'sign' maps the SDK reading onto the URDF axis: joint 3 is -1 because on this hand a positive reading moves the index finger away from the middle finger (checked by hand on 2026-12-10), while the URDF axis turns it towards the middle finger.",
+  "source": "RobotEra XHAND1 URDF (xhand_right.urdf)",
+  "shapes_simplified": true,
+  "palm": {
+   "center": [
+    -3.2,
+    0,
+    -57
+   ],
+   "size": [
+    94,
+    44,
+    114
+   ],
+   "radius": 10
+  },
+  "joints": [
+   {
+    "id": 0,
+    "parent": null,
+    "xyz": [
+     22.8,
+     9.5,
+     -30.5
+    ],
+    "rpy": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "sign": 1
+   },
+   {
+    "id": 1,
+    "parent": 0,
+    "xyz": [
+     28.599,
+     8.3177,
+     1.78
+    ],
+    "rpy": [
+     0.2618,
+     0,
+     0.0407
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "sign": 1
+   },
+   {
+    "id": 2,
+    "parent": 1,
+    "xyz": [
+     55.3,
+     0,
+     0
+    ],
+    "rpy": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "sign": 1
+   },
+   {
+    "id": 3,
+    "parent": null,
+    "xyz": [
+     26.5,
+     6.5,
+     -89.9
+    ],
+    "rpy": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "sign": -1
+   },
+   {
+    "id": 4,
+    "parent": 3,
+    "xyz": [
+     0,
+     0,
+     -17.8
+    ],
+    "rpy": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "sign": 1
+   },
+   {
+    "id": 5,
+    "parent": 4,
+    "xyz": [
+     0,
+     0,
+     -55.8
+    ],
+    "rpy": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "sign": 1
+   },
+   {
+    "id": 6,
+    "parent": null,
+    "xyz": [
+     4,
+     6.5,
+     -108.2
+    ],
+    "rpy": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "sign": 1
+   },
+   {
+    "id": 7,
+    "parent": 6,
+    "xyz": [
+     0,
+     0,
+     -55.8
+    ],
+    "rpy": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "sign": 1
+   },
+   {
+    "id": 8,
+    "parent": null,
+    "xyz": [
+     -16,
+     6.5,
+     -105.2
+    ],
+    "rpy": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "sign": 1
+   },
+   {
+    "id": 9,
+    "parent": 8,
+    "xyz": [
+     0,
+     0,
+     -55.8
+    ],
+    "rpy": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "sign": 1
+   },
+   {
+    "id": 10,
+    "parent": null,
+    "xyz": [
+     -36,
+     6.5,
+     -102.2
+    ],
+    "rpy": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "sign": 1
+   },
+   {
+    "id": 11,
+    "parent": 10,
+    "xyz": [
+     0,
+     0,
+     -55.8
+    ],
+    "rpy": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "sign": 1
+   }
+  ],
+  "_links": "the link each joint moves, drawn as a capsule from the joint origin to 'to' (mm, joint frame); 'tip': the rounded end stops exactly at 'to'",
+  "links": [
+   {
+    "joint": 0,
+    "to": [
+     28.6,
+     8.3,
+     1.8
+    ],
+    "radius": 9.5
+   },
+   {
+    "joint": 1,
+    "to": [
+     55.3,
+     0,
+     0
+    ],
+    "radius": 10
+   },
+   {
+    "joint": 2,
+    "to": [
+     50.4,
+     0,
+     0
+    ],
+    "radius": 9,
+    "tip": true
+   },
+   {
+    "joint": 3,
+    "to": [
+     0,
+     0,
+     -17.8
+    ],
+    "radius": 7.5
+   },
+   {
+    "joint": 4,
+    "to": [
+     0,
+     0,
+     -55.8
+    ],
+    "radius": 8.2
+   },
+   {
+    "joint": 5,
+    "to": [
+     0,
+     0,
+     -42.5
+    ],
+    "radius": 8.4,
+    "tip": true
+   },
+   {
+    "joint": 6,
+    "to": [
+     0,
+     0,
+     -55.8
+    ],
+    "radius": 8.2
+   },
+   {
+    "joint": 7,
+    "to": [
+     0,
+     0,
+     -42.1
+    ],
+    "radius": 8.4,
+    "tip": true
+   },
+   {
+    "joint": 8,
+    "to": [
+     0,
+     0,
+     -55.8
+    ],
+    "radius": 8.2
+   },
+   {
+    "joint": 9,
+    "to": [
+     0,
+     0,
+     -42.5
+    ],
+    "radius": 8.4,
+    "tip": true
+   },
+   {
+    "joint": 10,
+    "to": [
+     0,
+     0,
+     -55.8
+    ],
+    "radius": 8.2
+   },
+   {
+    "joint": 11,
+    "to": [
+     0,
+     0,
+     -42.5
+    ],
+    "radius": 8.4,
+    "tip": true
+   }
+  ],
+  "_tips": "fingertip sensors: on the link of 'joint'; 'along' points to the fingertip, 'pad' is the pad normal (direction the finger curls). around-index 0 lands on along x pad (thumb side for index..little, index-facing side for the thumb)",
+  "tips": {
+   "thumb": {
+    "joint": 2,
+    "along": [
+     1,
+     0,
+     0
+    ],
+    "pad": [
+     0,
+     0,
+     -1
+    ],
+    "length": 50.4,
+    "radius": 9
+   },
+   "index": {
+    "joint": 5,
+    "along": [
+     0,
+     0,
+     -1
+    ],
+    "pad": [
+     0,
+     1,
+     0
+    ],
+    "length": 42.5,
+    "radius": 8.4
+   },
+   "middle": {
+    "joint": 7,
+    "along": [
+     0,
+     0,
+     -1
+    ],
+    "pad": [
+     0,
+     1,
+     0
+    ],
+    "length": 42.1,
+    "radius": 8.4
+   },
+   "ring": {
+    "joint": 9,
+    "along": [
+     0,
+     0,
+     -1
+    ],
+    "pad": [
+     0,
+     1,
+     0
+    ],
+    "length": 42.5,
+    "radius": 8.4
+   },
+   "little": {
+    "joint": 11,
+    "along": [
+     0,
+     0,
+     -1
+    ],
+    "pad": [
+     0,
+     1,
+     0
+    ],
+    "length": 42.5,
+    "radius": 8.4
+   }
+  },
+  "tip_sensor": {
+   "cylinder_mm": 16,
+   "dome_deg": 75,
+   "wrap_deg": 270
+  }
+ },
+ "layout": {
+  "rows": 10,
+  "cols": 12,
+  "serpentine": false,
+  "length_axis": "col",
+  "tip_at_start": false,
+  "thumb_at_start": false,
+  "calibrated_on": "index",
+  "margin": 0.1365,
+  "warnings": [],
+  "date": "2026-12-10T19:53:46",
+  "ranking": [
+   {
+    "rows": 10,
+    "cols": 12,
+    "serpentine": false,
+    "score": 0.4805,
+    "partner_hit": 0.8772
+   },
+   {
+    "rows": 5,
+    "cols": 24,
+    "serpentine": false,
+    "score": 0.3441,
+    "partner_hit": 0.386
+   },
+   {
+    "rows": 12,
+    "cols": 10,
+    "serpentine": false,
+    "score": 0.294,
+    "partner_hit": 0.3772
+   },
+   {
+    "rows": 12,
+    "cols": 10,
+    "serpentine": true,
+    "score": 0.2934,
+    "partner_hit": 0.4649
+   },
+   {
+    "rows": 15,
+    "cols": 8,
+    "serpentine": true,
+    "score": 0.2915,
+    "partner_hit": 0.4912
+   },
+   {
+    "rows": 40,
+    "cols": 3,
+    "serpentine": true,
+    "score": 0.2743,
+    "partner_hit": 0.3421
+   }
+  ],
+  "fingers": {
+   "middle": {
+    "length_axis": "col",
+    "tip_at_start": false,
+    "thumb_at_start": false,
+    "date": "2026-12-10T19:59:39"
+   },
+   "ring": {
+    "length_axis": "col",
+    "tip_at_start": false,
+    "thumb_at_start": false,
+    "date": "2026-12-10T20:00:06"
+   },
+   "little": {
+    "length_axis": "col",
+    "tip_at_start": false,
+    "thumb_at_start": false,
+    "date": "2026-12-10T20:01:30"
+   },
+   "thumb": {
+    "length_axis": "col",
+    "tip_at_start": false,
+    "thumb_at_start": true,
+    "date": "2026-12-10T20:05:28"
+   }
+  }
+ },
+ "joints": [
+  {
+   "id": 0,
+   "en": "thumb side swing",
+   "zh": "拇指侧摆",
+   "min": 0.0,
+   "max": 1.57
+  },
+  {
+   "id": 1,
+   "en": "thumb joint 1",
+   "zh": "拇指第1关节",
+   "min": -1.05,
+   "max": 1.57
+  },
+  {
+   "id": 2,
+   "en": "thumb joint 2",
+   "zh": "拇指第2关节",
+   "min": 0.0,
+   "max": 1.57
+  },
+  {
+   "id": 3,
+   "en": "index side swing",
+   "zh": "食指侧摆",
+   "min": -0.087,
+   "max": 0.297
+  },
+  {
+   "id": 4,
+   "en": "index joint 1",
+   "zh": "食指第1关节",
+   "min": 0.0,
+   "max": 1.92
+  },
+  {
+   "id": 5,
+   "en": "index joint 2",
+   "zh": "食指第2关节",
+   "min": 0.0,
+   "max": 1.92
+  },
+  {
+   "id": 6,
+   "en": "middle joint 1",
+   "zh": "中指第1关节",
+   "min": 0.0,
+   "max": 1.92
+  },
+  {
+   "id": 7,
+   "en": "middle joint 2",
+   "zh": "中指第2关节",
+   "min": 0.0,
+   "max": 1.92
+  },
+  {
+   "id": 8,
+   "en": "ring joint 1",
+   "zh": "无名指第1关节",
+   "min": 0.0,
+   "max": 1.92
+  },
+  {
+   "id": 9,
+   "en": "ring joint 2",
+   "zh": "无名指第2关节",
+   "min": 0.0,
+   "max": 1.92
+  },
+  {
+   "id": 10,
+   "en": "little joint 1",
+   "zh": "小指第1关节",
+   "min": 0.0,
+   "max": 1.92
+  },
+  {
+   "id": 11,
+   "en": "little joint 2",
+   "zh": "小指第2关节",
+   "min": 0.0,
+   "max": 1.92
+  }
+ ],
+ "fingers": [
+  {
+   "key": "thumb",
+   "zh": "拇指"
+  },
+  {
+   "key": "index",
+   "zh": "食指"
+  },
+  {
+   "key": "middle",
+   "zh": "中指"
+  },
+  {
+   "key": "ring",
+   "zh": "无名指"
+  },
+  {
+   "key": "little",
+   "zh": "小指"
+  }
+ ],
+ "channels": {
+  "_comment": "lrd_v1: the 7 action channels (5 bends, thumb opp, index sway) -> 12 XHAND joints (rad). Copied from lrd_v0/channels.json (same channel definitions); the lrd_v0 'motion' block is replaced by lrd_v1/controller.json. keys = [[bend, joint_a, joint_b], ...], piecewise linear in bend. First guesses, not yet checked on the hand: calibrated stays false.",
+  "calibrated": false,
+  "fingers": {
+   "index": {
+    "joints": [
+     4,
+     5
+    ],
+    "keys": [
+     [
+      0.0,
+      0.05,
+      0.05
+     ],
+     [
+      1.0,
+      1.6,
+      1.45
+     ]
+    ]
+   },
+   "middle": {
+    "joints": [
+     6,
+     7
+    ],
+    "keys": [
+     [
+      0.0,
+      0.05,
+      0.05
+     ],
+     [
+      1.0,
+      1.6,
+      1.45
+     ]
+    ]
+   },
+   "ring": {
+    "joints": [
+     8,
+     9
+    ],
+    "keys": [
+     [
+      0.0,
+      0.05,
+      0.05
+     ],
+     [
+      1.0,
+      1.6,
+      1.45
+     ]
+    ]
+   },
+   "little": {
+    "joints": [
+     10,
+     11
+    ],
+    "keys": [
+     [
+      0.0,
+      0.05,
+      0.05
+     ],
+     [
+      1.0,
+      1.6,
+      1.45
+     ]
+    ]
+   }
+  },
+  "thumb": {
+   "_comment": "swing = joint 0 for the slot; keys move joints 1 and 2. Joint 1 only reaches -0.55..1.15 rad under its own power (calibration record 7.9), so keep it at or below 1.10. The index slot is close to the pose that touched the index in calibration record 7.5 (0 / 1 / 2 = 1.2 / 0.9 / 0.4); the middle, ring and little slots are untested guesses.",
+   "swing_joint": 0,
+   "joints": [
+    1,
+    2
+   ],
+   "lift_bend": 0.2,
+   "slots": {
+    "side": {
+     "swing": 0.0,
+     "keys": [
+      [
+       0.0,
+       0.0,
+       0.05
+      ],
+      [
+       1.0,
+       0.8,
+       1.2
+      ]
+     ]
+    },
+    "index": {
+     "swing": 1.2,
+     "keys": [
+      [
+       0.0,
+       0.0,
+       0.05
+      ],
+      [
+       1.0,
+       1.1,
+       0.6
+      ]
+     ]
+    },
+    "middle": {
+     "swing": 1.35,
+     "keys": [
+      [
+       0.0,
+       0.0,
+       0.05
+      ],
+      [
+       1.0,
+       1.1,
+       0.85
+      ]
+     ]
+    },
+    "ring": {
+     "swing": 1.45,
+     "keys": [
+      [
+       0.0,
+       0.0,
+       0.05
+      ],
+      [
+       1.0,
+       1.1,
+       1.05
+      ]
+     ]
+    },
+    "little": {
+     "swing": 1.55,
+     "keys": [
+      [
+       0.0,
+       0.0,
+       0.05
+      ],
+      [
+       1.0,
+       1.1,
+       1.25
+      ]
+     ]
+    }
+   }
+  },
+  "index_sway": {
+   "_comment": "joint 3, positive = away from the middle finger. Under its own power it only reaches about -0.035..0.152 rad (-2..8.7 deg) with about +-1.5 deg error (calibration record 7.8), so only two positions are distinguishable.",
+   "joint": 3,
+   "values": {
+    "center": 0.0,
+    "spread": 0.14
+   }
+  }
+ }
+}

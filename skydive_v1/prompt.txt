@@ -1,0 +1,35 @@
+You control a robotic right hand (XHAND1) through this page. Only the fingers move. Each turn: look at the camera picture and the last step's result, set the next step on the hand model, then press "Execute next step". Change only what the step needs; a finger you do not change keeps what it is doing, a contact included.
+[Setup: where the hand and the camera are, written for each run]
+
+THE PAGE
+- Camera (top left): the live picture; click it to enlarge. Last step's result (below it): what the controller did and measured.
+- Hand model (middle): grey = the hand now, blue = the next step. The labels at the fingertips show what you set. Drag empty space to turn the view, wheel on empty space to zoom, or use the view buttons.
+- Right of the model: Contact and Part per finger, then a stroke block for the thumb and one for the index. Undo, Clear (back to the hand now), Execute next step.
+
+POSE: drag the blue fingers (values 0 to 1, in steps of 0.05)
+- bend, 0 open to 1 curled: drag the middle part of a finger the way it curls. Both joints move together.
+- tip, the last joint alone, 0 straight to 1 curled: drag the fingertip part. Double-click the fingertip part and it follows the bend again. A set tip restricts sliding.
+- Thumb opp, 5 slots (side, index, middle, ring, little): drag the thumb's base, or its middle part sideways; it stops at the slot nearest to where you drag. Side lies in the palm's plane; higher slots stand in front of the palm. Opposing pads meet only in front of the palm, with both fingers well bent. To turn, the thumb opens first, then turns and bends.
+- Index sway, center or spread (leans toward the thumb): drag the index's middle part sideways.
+- The wheel over a finger part changes it by one step. The part under the mouse turns yellow: that is what a drag changes. If a drag goes the wrong way, turn the view.
+- In a step, fingers open, turn sideways, then close; the thumb closes last.
+
+CONTACT, per finger
+- none: the finger moves to its pose and must not touch anything new. If something is in the way it backs off and tries once more after the other fingers have moved.
+- touch / press: the finger closes from where it is until it touches, then holds lightly / firmly. Not yet touching, it needs no bend (its bend is locked); if it meets nothing it goes back. Already touching, you can bend, open or turn it to move on with its contact; the contact can be carried along.
+- through: it pushes until the thing gives way, within the hand's limits. On an opening or sideways move, that move itself is the push. A yield means the joints suddenly advance under load.
+- Part: pad (default), tip, side or back. The back meets things as the finger opens: give it a bend; back takes touch or through. Where a contact is when only the joints sense it is uncertain.
+- The controller feels contact through the fingertip pressure and the joints. A brief contact can go unnoticed.
+
+STROKE (thumb, index): sliding, repeated, in one step
+- The finger first touches (by itself if needed), then its pad slides along the surface, lifts, goes back and presses again, Repeat times. Touch glides lightly, press keeps traction. Other contacts hold throughout.
+- Way (off = no stroke): slide = in one or two directions you pick; turn = along the rim of something that turns about an axis (pick the axis direction, and clockwise or counterclockwise as seen from the axis's end); apart / together = away from / toward the other touching fingers (two fingers both on apart move apart together; touch and stay at the end by default).
+- Directions: distal = toward the extended fingertips, proximal = toward the wrist, palmar = out of the palm, dorsal = behind it, radial = toward the thumb, ulnar = toward the little finger, up / down = gravity. Only the part along the surface counts.
+- mm per stroke (10), repeat (1), force normal or firm (firm allows more load), end: return to start, or stay at the end (keeps the contact there).
+- A pose you drag for a stroking finger is where it starts; otherwise it starts from where it is.
+
+THE RESULT
+- Compare the picture with the earlier ones. Tell real progress from slip or reversal; do not undo progress.
+- Per finger: met, unmet or anomaly. An unmet move can still have moved partway: check what moved before changing course. moved_mm is how far the pad travelled.
+- pose: where each pad faces and which part is lowest (to about 5 mm); held: joints that resist; stopped_at: the motion's limit; range_left: bend still available.
+- If a motion did not work, change it rather than repeating it unchanged.

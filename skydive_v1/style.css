@@ -1,0 +1,87 @@
+/* skydive_v1 prototype: laid out for Chrome on a 14-inch MacBook Pro (about 1512 x 860 CSS px), like skydive_v0 */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0f141b; color: #e5e7eb; font: 14px/1.35 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.hidden { display: none !important; }
+.muted { color: #94a3b8; font-weight: normal; }
+button { font: inherit; color: #e5e7eb; background: #243041; border: 1px solid #334155; border-radius: 6px; padding: 2px 9px; cursor: pointer; }
+button:hover:not(:disabled) { background: #2d3b50; }
+button:disabled { opacity: 0.35; cursor: default; }
+button.on { background: #2563eb; border-color: #3b82f6; color: #fff; }
+button.changed { box-shadow: 0 0 0 2px #fbbf24; }
+button.primary { background: #16a34a; border-color: #22c55e; color: #fff; }
+button.primary:hover:not(:disabled) { background: #15803d; }
+button.big { padding: 5px 16px; font-weight: 600; }
+button.stop { background: #b91c1c; border-color: #ef4444; color: #fff; font-weight: 700; }
+
+.bar { height: 40px; display: flex; align-items: center; gap: 14px; padding: 0 14px; border-bottom: 1px solid #1f2937; }
+.title { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.task { flex: 1; color: #cbd5e1; }
+.chip { padding: 3px 10px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+.chip.warn { background: #3b2f12; color: #fcd34d; }
+
+/* left column: a 640 x 360 camera picture (the camera's 1280 x 720 at half size) */
+main { height: calc(100% - 40px); display: grid; grid-template-columns: 658px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 150px; gap: 8px; padding: 8px; }
+.card { background: #161d27; border: 1px solid #243041; border-radius: 8px; }
+.head { font-weight: 600; padding: 5px 10px; border-bottom: 1px solid #243041; }
+
+.left { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.cam { width: 640px; height: 360px; margin: 8px; background: #0b1016; border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: zoom-in; }
+.cam.big { position: fixed; z-index: 50; left: 50%; top: 50%; width: min(1280px, 96vw); height: min(720px, 54vw); transform: translate(-50%, -50%); margin: 0; cursor: zoom-out; box-shadow: 0 0 0 100vmax #000c; }
+.camnote { text-align: center; color: #64748b; }
+.result { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.result pre { flex: 1; overflow: auto; padding: 6px 10px; }
+
+.right { display: grid; grid-template-columns: minmax(0, 1fr) 452px; gap: 8px; min-height: 0; }
+.viewport { position: relative; overflow: hidden; min-height: 0; }
+.viewport canvas { display: block; }
+.views { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; z-index: 5; }
+.legend { position: absolute; bottom: 8px; left: 8px; font-size: 13px; line-height: 1.6; color: #cbd5e1; z-index: 5; }
+.sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin: 0 4px 0 2px; vertical-align: -1px; }
+.sw ~ .sw { margin-left: 9px; }
+br + .sw { margin-left: 2px; }
+.sw.grey { background: #c5cad3; } .sw.blue { background: #2563eb; }
+.sw.touch { background: #22c55e; } .sw.press { background: #f59e0b; } .sw.through { background: #ef4444; }
+.hint { position: absolute; z-index: 6; pointer-events: none; background: #0b1016ee; border: 1px solid #fbbf24; color: #fde68a; padding: 3px 8px; border-radius: 6px; font-size: 13px; max-width: calc(100% - 16px); }
+#labels { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.flabel { position: absolute; transform: translate(-50%, -135%); font-size: 12.5px; padding: 1px 6px; border-radius: 5px; background: #0b1016cc; color: #cbd5e1; white-space: nowrap; }
+.flabel.edited { background: #1d4ed8; color: #fff; font-weight: 600; }
+
+.controls { padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: auto; }
+.right-end { justify-content: flex-end; }
+.crow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.grow { flex: 1; }
+.lab { color: #94a3b8; }
+.lab.gap, .gap { margin-left: 12px; }
+.seg { display: inline-flex; gap: 3px; }
+.ftable { border-collapse: collapse; width: 100%; font-size: 13px; }
+.ftable th { text-align: left; font-weight: 600; color: #cbd5e1; padding: 1px 6px; border-bottom: 1px solid #243041; }
+.ftable td { padding: 1px 6px; border-bottom: 1px solid #1c2430; white-space: nowrap; }
+.ftable tr.edited td:first-child { box-shadow: inset 3px 0 0 #2563eb; }
+.ftable td.fname { font-weight: 600; width: 52px; }
+.ftable button { padding: 0 6px; font-size: 13px; line-height: 1.4; }
+.ftable td, .ftable th { padding-left: 3px; padding-right: 3px; }
+.stroke { border: 1px solid #3b3366; border-radius: 6px; padding: 4px 8px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.stroke.on { border-color: #7c3aed; }
+.stroke .slab { display: inline-block; width: 92px; color: #94a3b8; }
+.stroke .shead { display: inline-block; font-weight: 600; color: #c4b5fd; width: 92px; white-space: nowrap; }
+.stroke button { padding: 0 7px; font-size: 13px; line-height: 1.4; }
+.steptext { min-width: 0; color: #cbd5e1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steptext.bad { color: #fca5a5; }
+
+.bottom { grid-column: 1 / 3; display: flex; flex-direction: column; min-height: 0; }
+.prompt { flex: 1; overflow: auto; padding: 5px 12px; font-size: 13px; white-space: pre-wrap; color: #cbd5e1; }
+pre { margin: 0; font-size: 12.5px; color: #cbd5e1; white-space: pre-wrap; }
+
+/* on the website (link.js): the board's status, the camera's pictures */
+.chip.idle { background: #1f2937; color: #cbd5e1; }
+.chip.turn { background: #14532d; color: #bbf7d0; }
+.chip.busy { background: #1e3a5f; color: #bfdbfe; }
+.chip.ended { background: #312e81; color: #e0e7ff; }
+.chip.err { background: #4c1d1d; color: #fecaca; }
+#count { white-space: nowrap; }
+.task { min-width: 0; font-size: 13px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.camcard .head { display: flex; align-items: center; gap: 8px; }
+.cambtns { margin-left: auto; display: inline-flex; gap: 3px; }
+.cambtns button { padding: 0 7px; font-size: 12.5px; font-weight: normal; }
+.cam img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
+.result pre.small { font-size: 11px; }

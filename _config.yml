@@ -243,6 +243,11 @@ defaults:
       path: "skydive"
     values:
       sitemap: false
+  # skydive_v1/: the Skydive v1 page (3D hand), written by Show-Hand lrd/skydive_v1/tools/export_page.py; not in the sitemap
+  - scope:
+      path: "skydive_v1"
+    values:
+      sitemap: false
   # _posts
   - scope:
       path: ""

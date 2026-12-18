@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skydive v1</title>
+<!-- skydive v1 page: written by lrd/skydive_v1/tools/export_page.py (version bedfb35bfd); edit lrd/skydive_v1/prototype/, not this folder -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<script src="key.js?v=bedfb35bfd"></script>
+<script>window.SKYDIVE_API = "https://skydive-relay.yang-ziyi.com"; window.SKYDIVE_VERSION = "bedfb35bfd";</script>
+<link rel="stylesheet" href="style.css?v=bedfb35bfd">
+<script type="importmap">
+  { "imports": { "three": "./three/three.module.min.js" } }
+</script>
+<script src="channels.js?v=bedfb35bfd"></script>
+</head>
+<body>
+<header class="bar">
+  <div class="title">Skydive v1 · XHAND</div>
+  <div class="task" id="task">Task: <span class="muted">(the task sentence is shown here)</span></div>
+  <span id="count" class="muted"></span>
+  <div class="chip warn" id="chip">connecting…</div>
+  <button id="btnEnd" class="hidden">End episode</button>
+  <button class="stop" id="btnStop" disabled>STOP HAND</button>
+</header>
+
+<main>
+  <section class="left">
+    <div class="card camcard">
+      <div class="head">Camera <span class="muted" id="camCap">1280 × 720 · click to enlarge</span><span class="cambtns" id="camBtns"></span></div>
+      <div class="cam" id="cam"><div class="camnote">The live camera picture is shown here.<br><span class="muted">(not connected in this prototype)</span></div></div>
+    </div>
+    <div class="card result">
+      <div class="head" id="resultHead">Last step's result</div>
+      <pre id="resultText"></pre>
+    </div>
+  </section>
+
+  <section class="right">
+    <div class="card viewport" id="three">
+      <div class="views" id="views">
+        <button data-view="oblique" class="on">Oblique</button>
+        <button data-view="palm">Palm</button>
+        <button data-view="back">Back</button>
+        <button data-view="side">Side</button>
+      </div>
+      <div class="legend"><i class="sw grey"></i>hand now <i class="sw blue"></i>next step<br>
+        <i class="sw touch"></i>touch <i class="sw press"></i>press <i class="sw through"></i>through</div>
+      <div id="hint" class="hint hidden"></div>
+      <div id="tip3d" class="hidden"></div>
+      <div id="labels"></div>
+    </div>
+
+    <div class="card controls">
+      <table class="ftable">
+        <thead><tr><th>Finger</th><th>Contact</th><th>Part</th></tr></thead>
+        <tbody id="fingerRows"></tbody>
+      </table>
+      <div class="stroke" id="stroke-thumb"></div>
+      <div class="stroke" id="stroke-index"></div>
+      <div class="grow"></div>
+      <div id="stepText" class="steptext"></div>
+      <div class="crow right-end">
+        <button id="btnUndo">Undo</button>
+        <button id="btnClear">Clear</button>
+        <button id="btnExec" class="primary big">Execute next step ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card bottom">
+    <div class="head">System prompt</div>
+    <div class="prompt" id="promptText"></div>
+  </section>
+</main>
+
+<script type="module" src="pose.js?v=bedfb35bfd"></script>
+</body>
+</html>
