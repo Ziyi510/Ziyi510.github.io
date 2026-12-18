@@ -108,21 +108,23 @@ function strokeBox(fs, set, clear, dim) {
     s ? el("span", {class: "note"}, "→ stroke options") : null);
 }
 
+// The stroke's "normal" is the way the pad presses INTO the surface (lrd_v5: "direction into surface"); "surface
+// normal" read as the surface's outward normal, the opposite way (runda 2026-12-18). The sense of a turn is seen from
+// the end the axis words point to (the rules' "positive end"; "axis tip" read like the fingertip).
+const PRESS = "press toward (optional):";
 function strokeOptions(f, s) {
   const sub = el("div", {class: "sopts", "data-finger": f},
                  el("div", {class: "sohead"}, el("b", {}, f), ` stroke: ${KINDS[s.mode]}`));
   if (s.mode === "dir") {
     sub.append(el("div", {class: "row"}, el("span", {class: "note"}, "direction (1–2):"), dirButtons(s.dirs, v => s.dirs = v)));
-    sub.append(el("div", {class: "row"}, el("span", {class: "note"}, "surface normal (optional):"),
-                  dirButtons(s.normal, v => s.normal = v)));
+    sub.append(el("div", {class: "row"}, el("span", {class: "note"}, PRESS), dirButtons(s.normal, v => s.normal = v)));
   } else if (s.mode === "about") {
     sub.append(el("div", {class: "row"}, el("span", {class: "note"}, "axis (1–2):"), dirButtons(s.about, v => s.about = v)));
-    sub.append(el("div", {class: "row"}, el("span", {class: "note"}, "sense, seen from the axis tip:"),
+    sub.append(el("div", {class: "row"}, el("span", {class: "note"}, "sense, seen from the end the axis points to:"),
                   seg(schema.senses, s.sense, v => s.sense = v)));
   } else {
     sub.append(el("div", {class: "note"}, `"${s.mode}": two pads move ${s.mode === "apart" ? "away from" : "toward"} each other along the surface (give the other finger the same stroke)`));
-    sub.append(el("div", {class: "row"}, el("span", {class: "note"}, "surface normal (optional):"),
-                  dirButtons(s.normal, v => s.normal = v)));
+    sub.append(el("div", {class: "row"}, el("span", {class: "note"}, PRESS), dirButtons(s.normal, v => s.normal = v)));
   }
   const [mlo, mhi] = schema.stroke_mm, [rlo, rhi] = schema.stroke_repeat, [blo, bhi] = schema.stroke_back;
   sub.append(el("div", {class: "row"}, el("span", {class: "note"}, "mm per stroke"),
@@ -348,8 +350,24 @@ function condText(c) { return `${c.finger} ${"event" in c ? "event " + c.event :
 const H = (t) => el("div", {class: "sec"}, t);
 const L = (t, cls) => el("div", {class: "line" + (cls ? " " + cls : "")}, t);
 
+// The setup's sentences on the hand, the mount, gravity and the camera, under the picture they describe (runda
+// 2026-12-18: in the Prompt window only, they had to be remembered at every step). To keep the room of "Last stage",
+// "The camera looks from ..." is left to the Prompt window when "In the camera picture ..." is there: that sentence
+// places every hand direction in the picture, the other one only the picture's up and right. REACH stays there too.
+function camSetup(r) {
+  const lines = (((r && r.system) || {}).head || "").split("\n");
+  const side = (lines[0].match(/\b(left|right) hand\b/) || [""])[0];
+  let rest = lines.slice(1).join(" ").trim();
+  if (/In the camera picture/.test(rest)) rest = rest.replace(/The camera looks from [^.]*\.\s*/, "");
+  return (side ? side[0].toUpperCase() + side.slice(1) + ". " : "") + rest;
+}
+
 function renderTask(r) {
   const sec = (r && r.sections) || {};
+  const setup = r ? camSetup(r) : "";
+  $("camset").classList.toggle("hidden", !setup);
+  $("camset").innerHTML = "";
+  if (setup) $("camset").append(el("b", {}, "Setup: "), setup);
   $("task").textContent = r ? (sec.task || taskLine(r)) : "No task yet";
   $("task").classList.toggle("none", !r);
   $("count").textContent = r ? `call ${r.call} of ${r.call_limit}` : "";

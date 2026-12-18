@@ -129,8 +129,9 @@
   };
 
   // what a stage sends, in words (the line above Check / Send)
+  const SAID = {normal: "press toward"};            // the stroke's "normal", as its control is labelled
   const words = v => typeof v === "object" && v !== null
-    ? Object.entries(v).map(([k, x]) => `${k} ${x}`).join(", ") : String(v);
+    ? Object.entries(v).map(([k, x]) => `${SAID[k] || k} ${x}`).join(", ") : String(v);
   M.summary = (card) => {
     const st = M.stageOf(card);
     const fingers = Object.entries(st.fingers).map(([f, spec]) =>
