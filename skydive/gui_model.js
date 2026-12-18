@@ -2,6 +2,8 @@
 // The protocol stays absolute (bend 0..1, opp slot or rad, ...); the form shows the current target and adds deltas to
 // it (runda's choice 2). A delta for a stage starts from the value an earlier stage of the same reply set for that
 // finger, else from the hand's current target.
+// One stage per reply, no goal and no reason (the user, 2026-12-18): both are optional in lrd_v5's protocol; the page
+// sends a stage as "adjust" itself (no adjust or review to choose), "done" and "fail" are buttons of their own.
 (function (root) {
   "use strict";
   const M = {};
@@ -15,12 +17,25 @@
                         force: "normal", ending: "default", back: 10});
   M.newFinger = () => ({on: false, bend: null, tip: null, opp: null, sway: null, contact: null, sweep: null,
                         stroke: null});
-  M.newCard = i => {
+  // num: the stage's number in the episode (the controller's count), so the default name matches it
+  M.newCard = (i, num) => {
     const fingers = {};
     for (const f of M.FINGERS) fingers[f] = M.newFinger();
-    return {name: `stage ${i + 1}`, goal: "", speed: "normal", after: "review", hold_s: 0, fingers};
+    return {name: `stage ${num || i + 1}`, speed: "normal", after: "review", hold_s: 0, fingers};
   };
   M.newCondition = () => ({finger: "thumb", type: "event", value: "contact"});
+
+  // A field is in the stage once it has a value. "sweep" goes only with opp / sway (the protocol: "Omit other
+  // fields"): setting it clears the others, and the page locks them while it is set (nothing is dropped unseen).
+  M.FIELDS = ["bend", "tip", "opp", "sway", "contact", "stroke", "sweep"];
+  M.SWEEP_WITH = ["sweep", "opp", "sway"];
+  M.setField = (fs, k, v) => {
+    fs[k] = v;
+    if (k === "sweep" && v !== null)
+      for (const x of M.FIELDS) if (!M.SWEEP_WITH.includes(x)) fs[x] = null;
+    fs.on = M.FIELDS.some(x => fs[x] !== null && fs[x] !== undefined);
+  };
+  M.locked = (fs, k) => fs.sweep !== null && fs.sweep !== undefined && !M.SWEEP_WITH.includes(k);
 
   // Where a delta starts: the last earlier card of this reply that sets the field for this finger, else the hand.
   M.base = (cards, idx, finger, field, hand) => {
@@ -96,7 +111,6 @@
       if (s && Object.keys(s).length) fingers[f] = s;
     }
     const o = {name: card.name || "stage"};
-    if (card.goal && card.goal.trim()) o.goal = card.goal.trim();
     o.fingers = fingers;
     if (card.speed !== "normal") o.speed = card.speed;
     if (card.after !== "review") o.after = card.after;
@@ -106,16 +120,25 @@
 
   M.conditionOf = c => ({finger: c.finger, [c.type]: c.value});
 
-  // the reply object: plan -> {stages, done_when}; verdict -> {verdict, reason, stage | stages [+ done_when]}
-  M.replyOf = (kind, st) => {
+  // the reply object: the first call -> {stages: [stage], done_when}; later calls -> {verdict: "adjust", stage} (the
+  // next stage), or {verdict: "done"} / {verdict: "fail"} (end: the page's own buttons). No reason (optional).
+  M.replyOf = (kind, st, end) => {
     if (kind === "plan") return {stages: st.cards.map(M.stageOf), done_when: st.done_when.map(M.conditionOf)};
-    const o = {verdict: st.verdict, reason: st.reason || ""};
-    if (st.verdict === "adjust") o.stage = M.stageOf(st.cards[0]);
-    if (st.verdict === "replan") {
-      o.stages = st.cards.map(M.stageOf);
-      if (st.change_done_when) o.done_when = st.done_when.map(M.conditionOf);
-    }
-    return o;
+    if (end) return {verdict: end};
+    return {verdict: "adjust", stage: M.stageOf(st.cards[0])};
+  };
+
+  // what a stage sends, in words (the line above Check / Send)
+  const words = v => typeof v === "object" && v !== null
+    ? Object.entries(v).map(([k, x]) => `${k} ${x}`).join(", ") : String(v);
+  M.summary = (card) => {
+    const st = M.stageOf(card);
+    const fingers = Object.entries(st.fingers).map(([f, spec]) =>
+      `${f} ` + Object.entries(spec).map(([k, v]) => k === "stroke" ? `stroke (${words(v)})`
+        : k === "opp" && typeof v === "number" ? `opp ${v} rad` : `${k} ${v}`).join(", "));
+    if (!fingers.length) return "no finger yet: click or type a value in a finger's field.";
+    const opts = [st.speed ? `speed ${st.speed}` : null, st.hold_s ? `hold ${st.hold_s} s` : null].filter(Boolean);
+    return fingers.join(" · ") + (opts.length ? ` (${opts.join(", ")})` : "") + ". Other fingers keep their targets.";
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = M;

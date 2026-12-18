@@ -1,7 +1,7 @@
-// Page B: build lrd's plan / review verdict with buttons. The page writes the JSON; the board checks it with lrd's own
-// check_plan / check_verdict before it goes to the method (runda's choice 3). One screen (2026-12-18): left = what you
-// see (camera, fingertip forces, the hand, the task's setup), right = what you do (what happened, the form). With no task
-// the whole page is there, empty, the form greyed out.
+// Page B: build lrd's replies with buttons, one stage at a time. The page writes the JSON; the board checks it with
+// lrd's own check_plan / check_verdict before it goes to the method (runda's choice 3). One screen (2026-12-18): left =
+// what you see (camera, fingertip forces, the hand, what the last stage did), right = what you do (the stage, or done /
+// fail). With no task the whole page is there, empty, the form greyed out.
 "use strict";
 const G = window.GuiModel;
 let cur = null, schema = null, hand = {}, S = null;
@@ -18,10 +18,11 @@ function seg(options, value, onPick, opts = {}) {
 }
 
 function stepper(value, lo, hi, steps, onSet, digits = 2, from = null) {
+  // an empty box is a field not in the stage: no grey placeholder value in it (in a screenshot it reads like a value
+  // already set); where the finger is now is the "now X" note next to it
   const start = typeof value === "number" ? value : (typeof from === "number" ? from : 0);
   const inp = el("input", {type: "number", step: "any", min: lo, max: hi,
-                           value: typeof value === "number" ? value : "",
-                           placeholder: typeof from === "number" ? String(G.r2(from)) : ""});
+                           value: typeof value === "number" ? value : ""});
   inp.addEventListener("change", () => {     // a typed value is kept as typed (choice 2: no precision limit);
     const v = parseFloat(inp.value);           // only whole-number fields (repeat) are rounded
     if (!isNaN(v)) onSet(digits === 0 ? Math.round(G.clamp(v, lo, hi)) : G.clamp(v, lo, hi));
@@ -38,14 +39,14 @@ function fmt(v) { return typeof v === "number" ? v.toFixed(2) : (v === null || v
 // ------------------------------------------------------------------ the finger fields
 // Every field of every finger is on the page (the user, 2026-12-18): a field is in the stage once you touch it (click a
 // value or type one: its name lights up); "×" takes it out. A finger with no field set is not listed (keeps its target
-// and hold). With "sweep" set, only opp / sway may go with it: the other fields of that finger are greyed out.
-const FIELDS = ["bend", "tip", "opp", "sway", "contact", "stroke", "sweep"];
-function relist(fs) { fs.on = FIELDS.some(k => fs[k] !== null && fs[k] !== undefined); }
-
-function fieldBox(label, active, remove, dim, ...kids) {
-  return el("div", {class: "field" + (active ? " on" : "") + (dim ? " dim" : "")}, el("span", {class: "lbl"}, label), kids,
-            active ? el("button", {class: "x", title: "take this field out of the stage", onclick: () => { remove(); redraw(); }}, "×")
-                   : null);
+// and hold). With "sweep" set, only opp / sway may go with it: setting sweep clears the finger's other fields and locks
+// them (G.setField), so nothing set on the page is left out of the reply unseen.
+function fieldBox(label, active, remove, locked, ...kids) {
+  const box = el("div", {class: "field" + (active ? " on" : "") + (locked ? " dim" : "")}, el("span", {class: "lbl"}, label),
+                 kids, active ? el("button", {class: "x", title: "take this field out of the stage",
+                                              onclick: () => { remove(); redraw(); }}, "×") : null);
+  if (locked) box.querySelectorAll("button, input").forEach(x => { x.disabled = true; });
+  return box;
 }
 
 function deltaNote(v, base) {
@@ -60,9 +61,9 @@ function fingerRow(cards, idx, f) {
   const fs = cards[idx].fingers[f];
   const allowed = new Set(schema.fields[f]);
   const base = field => G.base(cards, idx, f, field, hand);
-  const set = (k, v) => { fs[k] = v; relist(fs); };
-  const clear = k => () => { fs[k] = null; relist(fs); };
-  const dim = k => fs.sweep !== null && !["sweep", "opp", "sway"].includes(k);
+  const set = (k, v) => G.setField(fs, k, v);
+  const clear = k => () => G.setField(fs, k, null);
+  const dim = k => G.locked(fs, k);
   const row = el("div", {class: "frow" + (fs.on ? " on" : "")},
     el("div", {class: "fhead"}, el("span", {class: "fname"}, f),
        el("span", {class: "note"}, fs.on ? "in this stage" : "not listed: keeps its target and hold")));
@@ -96,13 +97,20 @@ function dirButtons(list, onChange) {
     onclick: () => { onChange(G.toggleDir(list, w, schema)); redraw(); }}, w)));
 }
 
+// A stroke's kind is chosen in its finger's card; its options go to the "stroke options" box, the grid's empty cell
+// next to "little" (2026-12-18), so opening them moves no other button on the page.
+const KINDS = {dir: "slide dir", about: "turn about", apart: "apart", together: "together"};
 function strokeBox(fs, set, clear, dim) {
   const s = fs.stroke;
-  const box = fieldBox("stroke", s !== null, clear, dim,
-    seg([{v: "dir", label: "slide dir"}, {v: "about", label: "turn about"}, "apart", "together"], s ? s.mode : null,
-        v => set("stroke", {...(s || G.newStroke()), mode: v})));
-  if (!s) return box;                  // its options open when a kind is chosen
-  const sub = el("div", {style: "width:100%"});
+  return fieldBox("stroke", s !== null, clear, dim,
+    seg(Object.entries(KINDS).map(([v, label]) => ({v, label})), s ? s.mode : null,
+        v => set("stroke", {...(s || G.newStroke()), mode: v})),
+    s ? el("span", {class: "note"}, "→ stroke options") : null);
+}
+
+function strokeOptions(f, s) {
+  const sub = el("div", {class: "sopts", "data-finger": f},
+                 el("div", {class: "sohead"}, el("b", {}, f), ` stroke: ${KINDS[s.mode]}`));
   if (s.mode === "dir") {
     sub.append(el("div", {class: "row"}, el("span", {class: "note"}, "direction (1–2):"), dirButtons(s.dirs, v => s.dirs = v)));
     sub.append(el("div", {class: "row"}, el("span", {class: "note"}, "surface normal (optional):"),
@@ -126,8 +134,17 @@ function strokeBox(fs, set, clear, dim) {
                 seg([{v: "default", label: "default"}, "return", "stay", {v: "back", label: "back N mm"}], s.ending,
                     v => s.ending = v),
                 s.ending === "back" ? stepper(s.back, blo, bhi, [1, 5], v => s.back = v, 1) : null));
-  box.insertBefore(sub, box.lastChild);
-  return box;
+  return sub;
+}
+
+// the grid's sixth cell: the options of each finger's stroke (none: a note)
+let PANEL_H = 0;                       // its height with one stroke open (fitRight), kept for the whole turn
+function strokePanel(card) {
+  const open = schema.fingers.filter(f => card.fingers[f].stroke);
+  return el("div", {class: "frow strokes" + (open.length ? " on" : ""), style: PANEL_H ? `min-height:${PANEL_H}px` : ""},
+    el("div", {class: "fhead"}, el("span", {class: "fname"}, "stroke options"),
+       open.length ? null : el("span", {class: "note"}, "appear here once a finger's stroke kind is chosen")),
+    open.map(f => strokeOptions(f, card.fingers[f].stroke)));
 }
 
 // ------------------------------------------------------------------ stages and done_when
@@ -135,16 +152,14 @@ function stageCard(cards, idx, removable) {
   const c = cards[idx];
   const name = el("input", {class: "name", value: c.name, placeholder: "name"});
   name.addEventListener("input", () => { c.name = name.value; preview(); });
-  const goal = el("input", {class: "goal", value: c.goal, placeholder: "goal: one short sentence (your words)"});
-  goal.addEventListener("input", () => { c.goal = goal.value; preview(); });
   // one stage per reply (the user, 2026-12-18): no order to change, and every stage ends in a review ("after"
-  // stays the protocol's default, review)
+  // stays the protocol's default, review). No goal (the user, 2026-12-18; optional in the protocol).
   const opts = el("span", {class: "row opts"},
     el("span", {class: "note"}, "speed"), seg(schema.speeds, c.speed, v => c.speed = v),
     el("span", {class: "note"}, "hold s"), stepper(c.hold_s, 0, schema.max_hold_s, [0.5], v => c.hold_s = v, 1));
-  const head = el("div", {class: "head"}, el("b", {}, "Stage"), name, goal, opts);
+  const head = el("div", {class: "head"}, el("b", {}, "Stage"), name, opts);
   return el("div", {class: "card stage"}, head,
-            el("div", {class: "fingers"}, schema.fingers.map(f => fingerRow(cards, idx, f))));
+            el("div", {class: "fingers"}, schema.fingers.map(f => fingerRow(cards, idx, f)), strokePanel(c)));
 }
 
 function doneWhenBox(list) {
@@ -167,64 +182,96 @@ function doneWhenBox(list) {
   return box;
 }
 
-function newState(kind) {
-  // a review opens on "adjust" with an empty stage card (the user, 2026-12-18): the most used verdict (30 of 59 in
-  // the real lrd_v5 runs); the other four stay one click away
-  return {kind, cards: [G.newCard(0)], done_when: [G.newCondition()], verdict: kind === "plan" ? null : "adjust",
-          reason: "", change_done_when: false};
+// every call shows one empty stage card, named after the stage's number in the episode (the controller's count: the
+// last result's stage + 1), so "Episode so far" does not read "stage 3 stage 1"
+function nextStage(r) {
+  const res = r && r.sections && r.sections.result;
+  return res && typeof res === "object" && Number.isInteger(res.stage) ? res.stage + 1 : 1;
+}
+
+function newState(kind, r) {
+  return {kind, cards: [G.newCard(0, nextStage(r))], done_when: [G.newCondition()]};
 }
 
 // ------------------------------------------------------------------ the builder
-// The page offers one stage at a time (the user, 2026-12-18): the first call is one stage and done_when; each review
-// is "adjust" (the next stage, open by default), "done" or "fail". lrd_v5's other verdicts ("next", "replan") and
-// multi-stage plans are not offered (README, "one stage at a time").
-const OFFERED = ["adjust", "done", "fail"];
+// One stage at a time, nothing to choose but the stage (the user, 2026-12-18): every call shows one stage card and Send
+// runs it (the first call sends it as the plan, later ones as lrd_v5's "adjust": the page writes the verdict). From
+// the second call "done" and "fail" are buttons of their own. lrd_v5's "next", "replan", multi-stage plans,
+// "continue", reasons and goals are not offered (README, "one stage at a time").
 // On the real hand the page writes done_when itself (lrd_v5 needs one) and the board runs the runner with
 // --set gate.max_rejections=1, so "done" always ends the episode; the operator judges the result (README).
 const REAL_DONE_WHEN = [{finger: "thumb", type: "event", value: "contact"}];
+const ENDS = {
+  done: () => REAL.on || REMOTE ? "Done: this ends the task now, and the person at the hand judges it. End it?"
+                                : "Done: the task is complete (the controller's gate checks done_when). Send it?",
+  fail: () => "Fail: the task cannot be completed. This ends it now. End it?",
+};
 
-function redraw() {
-  const b = $("builder"), sc = $("rscroll");
-  const keep = sc.scrollTop;
+function build() {
+  const b = $("builder");
   b.innerHTML = "";
   if (!S || !schema) {
     b.append(el("div", {class: "note"}, "The form appears once the page reaches the hand computer."));
     return;
   }
-  const call = cur ? `call ${cur.call} of ${cur.call_limit}` : "no task yet";
-  if (S.kind === "plan") {
+  if (cur) {                           // no task: the top banner says to wait; no "your turn" line here
+    const call = `call ${cur.call} of ${cur.call_limit}`;
     const fill = REAL.on || REMOTE;    // the real hand: no done_when card (see REAL_DONE_WHEN)
-    b.append(el("div", {class: "banner okb"}, `Write the plan (${call}): one stage` + (fill ? "." : ", and done_when.")));
-    b.append(stageCard(S.cards, 0, false));
-    if (fill) S.done_when = REAL_DONE_WHEN.map(c => ({...c}));
-    else b.append(doneWhenBox(S.done_when));
-  } else {
-    b.append(el("div", {class: "banner okb"}, `Review (${call}): the next stage, or done / fail.`));
-    const help = {adjust: "run the stage below now, then review again", done: "the task is complete (the gate checks done_when)",
-                  fail: "the task cannot be completed"};
-    const reason = el("input", {class: "reason", value: S.reason, placeholder: "reason: one sentence",
-                                title: S.verdict ? help[S.verdict] : "", style: "flex:1;min-width:240px"});
-    reason.addEventListener("input", () => { S.reason = reason.value; preview(); });
-    b.append(el("div", {class: "row verdicts", style: "margin:0 0 8px"},
-                seg(schema.verdicts.filter(v => OFFERED.includes(v)), S.verdict, v => { S.verdict = v; }), reason));
-    if (S.verdict === "adjust") b.append(stageCard(S.cards, 0, false));
+    b.append(S.kind === "plan"
+      ? el("div", {class: "banner okb"}, `Your turn (${call}): the first stage` + (fill ? "." : ", and done_when."))
+      : el("div", {class: "banner okb row"}, `Your turn (${call}): the next stage, or end the task:`,
+           ...Object.keys(ENDS).map(v => el("button", {class: "end", onclick: () => end(v)}, v))));
   }
+  b.append(stageCard(S.cards, 0, false));
+  if (S.kind === "plan") {
+    if (REAL.on || REMOTE) S.done_when = REAL_DONE_WHEN.map(c => ({...c}));
+    else b.append(doneWhenBox(S.done_when));
+  }
+}
+
+function redraw() {
+  const sc = $("rscroll"), keep = sc.scrollTop;
+  build();
   sc.scrollTop = keep;
   preview();
   fitRight();
 }
 
-function reply() { return G.replyOf(S.kind, S); }
+function reply(endWith) { return G.replyOf(S.kind, S, endWith); }
+let SENT = null;                       // the last reply this page sent (tests read it)
 
 // One page, nothing to scroll (the user, 2026-12-18): the form is scaled down until it fits the right column, and the
 // "Last stage" text gets smaller until it fits its panel (each with a floor, so it stays legible).
-function fitRight() {
+// The form's scale is set once per turn, and the "stroke options" cell keeps the height it has with one stroke open,
+// so a click that opens a stroke's options neither rescales the form nor moves a button the agent aimed at from its
+// last screenshot. Within a turn the scale only ever gets smaller (two strokes open at once).
+let ZOOM = null;                       // this turn's scale (null: measure at the next redraw)
+function shrinkTo(z) {
   const sc = $("rscroll"), b = $("builder");
-  b.style.zoom = "";
+  b.style.zoom = String(z);
   for (let i = 0; i < 4 && sc.scrollHeight > sc.clientHeight + 1 && sc.clientHeight > 0; i++) {
-    const z = parseFloat(b.style.zoom || "1") * (sc.clientHeight / sc.scrollHeight) * 0.99;
-    b.style.zoom = String(Math.max(0.55, z));
+    z = Math.max(0.55, z * (sc.clientHeight / sc.scrollHeight) * 0.99);
+    b.style.zoom = String(z);
   }
+  return z;
+}
+function fitRight() {
+  if (ZOOM === null && $("rscroll").clientHeight > 0) {
+    $("builder").style.zoom = "1";
+    const f = S && S.cards && schema && schema.fingers.find(x => (schema.fields[x] || []).includes("stroke"));
+    const fs = f ? S.cards[0].fingers[f] : null;
+    if (fs && fs.stroke === null && !Object.values(S.cards[0].fingers).some(x => x.stroke)) {
+      PANEL_H = 0;
+      fs.stroke = G.newStroke();       // "slide dir": the most options of the four kinds
+      build();
+      const p = document.querySelector("#builder .frow.strokes");
+      PANEL_H = p ? p.offsetHeight : 0;
+      fs.stroke = null;
+      build();
+    }
+    ZOOM = shrinkTo(1);
+  }
+  ZOOM = shrinkTo(ZOOM || 1);
 }
 function fitInfo() {
   const box = $("info");
@@ -233,27 +280,42 @@ function fitInfo() {
     if (box.scrollHeight <= box.clientHeight + 1) break;
   }
 }
-function fitAll() { fitRight(); fitInfo(); }
+function fitAll() { ZOOM = null; fitRight(); fitInfo(); }
 window.addEventListener("resize", fitAll);
 
-// Check and Send only while it is your turn (the form stays visible, greyed out, at any other time)
+// Check and Send only while it is your turn (the form stays visible, greyed out, at any other time); the line above
+// them says in words what Send will send
 function preview() {
   if (!S) return;
   const live = !!cur && $("chip").dataset.phase === "your_turn";
-  const ok = S.kind === "plan" || S.verdict;
   $("btn-check").disabled = !live;
-  $("btn-send").disabled = !(ok && live);
+  $("btn-send").disabled = !live;
   $("builder").classList.toggle("off", !live);
+  $("sum").textContent = !cur ? "" : G.summary(S.cards[0]) +
+    (S.kind === "plan" && !(REAL.on || REMOTE) ? " done_when: " + S.done_when.map(c => `${c.finger} ${c.type} ${c.value}`).join("; ") : "");
 }
 
-async function check(send) {
-  if (!cur || !S) return;
-  if (S.kind !== "plan" && !S.verdict) { $("msg").textContent = "pick a verdict"; return; }
-  if (send && S.verdict === "done" && !confirm("Tell the controller the task is complete?")) return;
-  const j = await api(`/api/run/${RUN_ID}/${send ? "answer" : "check"}`, {n: cur.n, reply: reply()});
+async function send(path, body) {
+  const j = await api(`/api/run/${RUN_ID}/${path}`, body);
   $("msg").className = j.ok ? "note" : "errors";
-  $("msg").textContent = j.ok ? (send ? "sent" : "passes the check") : (j.errors || [j.error]).join("\n");
-  if (j.ok && send) $("btn-send").disabled = true;
+  return j;
+}
+
+async function check(sendIt) {
+  if (!cur || !S) return;
+  const r = reply();
+  const j = await send(sendIt ? "answer" : "check", {n: cur.n, reply: r});
+  $("msg").textContent = j.ok ? (sendIt ? "sent" : "passes the check") : (j.errors || [j.error]).join("\n");
+  if (j.ok && sendIt) { SENT = r; $("btn-send").disabled = true; }
+}
+
+// "done" / "fail": one click and a confirmation, then the task ends (no Check: they carry no stage)
+async function end(v) {
+  if (!cur || !S || S.kind === "plan" || $("chip").dataset.phase !== "your_turn" || !confirm(ENDS[v]())) return;
+  const r = reply(v);
+  const j = await send("answer", {n: cur.n, reply: r});
+  $("msg").textContent = j.ok ? `sent: ${v}` : (j.errors || [j.error]).join("\n");
+  if (j.ok) { SENT = r; document.querySelectorAll("#builder button.end, #btn-send").forEach(b => { b.disabled = true; }); }
 }
 $("btn-check").addEventListener("click", () => check(false));
 $("btn-send").addEventListener("click", () => check(true));
@@ -339,28 +401,27 @@ function renderHand(r) {
   if (LASTFORCE) renderForces(LASTFORCE);
 }
 
+// The opening of lrd_v5's system prompt, written for API models, says three things this page does otherwise (the
+// controls write the JSON; one stage per reply): they are left out of the setup shown here (README).
+const SETUP_DROP = [" Return one JSON object.", " Use the fewest stages that accomplish the goal.",
+                    " Prefer a single coordinated motion when possible."];
 function setupText(r) {
   const sys = (r && r.system) || {};
-  return r ? ([sys.head, sys.reach].filter(Boolean).join("\n\n") || "(no setup text in this request)")
+  const head = SETUP_DROP.reduce((t, s) => t.replace(s, ""), sys.head || "");
+  return r ? ([head, sys.reach].filter(Boolean).join("\n\n") || "(no setup text in this request)")
            : "No task yet: the setup (which hand, the mount, the camera, REACH) appears here when a task starts.";
 }
 
-// ---- the prompt window: this task's setup + the Skydive prompt (the page, the method's rules), sized to fit
-// without scrolling; a click anywhere outside the window, or Esc, closes it
-let PROMPT_TEXT = window.SKYDIVE_PROMPT || null;
-async function openPrompt() {
-  if (!PROMPT_TEXT) {
-    try { const j = await api("/api/prompt"); if (j.text) PROMPT_TEXT = j.text; } catch (e) { /* the embedded one */ }
-  }
+// ---- the "Task setup" window: this task's setup only (the method's rules and how to use the page are in the prompt
+// Skydive got before it started), as large as fits without scrolling; a click outside the window, or Esc, closes it
+function openPrompt() {
   const box = $("ptext");
   box.innerHTML = "";
-  box.append(el("span", {class: "h"}, "SETUP OF THIS TASK (from this task's request)\n"),
-             el("span", {class: "setup"}, setupText(cur || LAST) + "\n\n"),
-             el("span", {}, PROMPT_TEXT || "(the prompt could not be loaded)"));
+  box.append(el("span", {class: "setup"}, setupText(cur || LAST)));
   $("pwin").classList.remove("hidden");
-  for (let px = 13; px >= 9; px -= 0.5) {        // the largest text that fits in the window's columns (at least 9 px)
+  for (let px = 18; px >= 10; px -= 0.5) {       // the largest text that fits in the window's columns
     box.style.fontSize = px + "px";
-    box.style.columnWidth = Math.round(px * 27) + "px";
+    box.style.columnWidth = Math.round(px * 30) + "px";
     if (box.scrollWidth <= box.clientWidth + 2 && box.scrollHeight <= box.clientHeight + 2) break;
   }
 }
@@ -412,8 +473,8 @@ function renderInfo(r) {
     c.append(H("Remaining plan"));
     sec.remaining.forEach((s, i) => c.append(L(`${i + 1}. ${stageText(s)}`)));
   }
-  if (sec.last_decision) c.append(H("Your last decision"), L(sec.last_decision));
-  // (on the real hand the page wrote done_when itself: its registration line is not Skydive's)
+  // (not shown: "your last decision", which carries only the verdict the page wrote, adjust, with no reason;
+  // on the real hand the page wrote done_when itself: its registration line is not Skydive's)
   const episode = (sec.episode || []).filter(x => !((REAL.on || REMOTE) && x.startsWith("done_when registered")));
   if (episode.length) { c.append(H("Episode so far")); episode.forEach(x => c.append(L(x))); }
   if (sec.other && sec.other.length) { c.append(H("Also in this request")); sec.other.forEach(x => c.append(L(x))); }
@@ -474,7 +535,7 @@ function showCam(list, sel, key, caption) {
 }
 
 // ---- the real hand: live camera first, fingertip forces (only during an episode), emergency stop, judgement
-const REAL = {on: false, zero: {}, judge: null, polling: false};
+const REAL = {on: false, judge: null, polling: false};
 const dash = v => (v === null || v === undefined ? "–" : v);
 const LIVE = {label: "live", url: "/api/real/camera.mjpg", live: true};
 
@@ -510,8 +571,12 @@ function drawTaxels(cv, fz) {
   ctx.putImageData(img, 0, 0);
 }
 
-// the fingertip forces live in Hand now's "fz now" column: the value, Δ (from "zero Δ"), a 12 x 10 map, STALL
+// the fingertip forces live in Hand now's "fz now" column: the value, a 12 x 10 map, STALL. The colour is the value
+// itself against the method's own levels (controller_real.json sensing.tip_force, on calc fz as it is: free air reads
+// exactly 0, a contact starts at 10), not a change from a page-made zero: a finger already holding something when the
+// page loads (S1's pen) shows its force.
 let LASTFORCE = null;
+const FSTAT = "fz now = fingertip force sensor, live (0 = nothing, contact from 10)";
 function blankForces(why) {
   LASTFORCE = null;
   for (const n of G.FINGERS) {
@@ -521,7 +586,7 @@ function blankForces(why) {
     c.querySelector(".v").textContent = "–";
     drawTaxels(c.querySelector("canvas"), []);
   }
-  $("fstat").textContent = why === "no task" ? "fz now = fingertip force sensor, live (no task)" : why;
+  $("fstat").textContent = why === "no task" ? FSTAT + " · no task" : why;
   $("fstat").style.color = "";
 }
 
@@ -529,21 +594,19 @@ function renderForces(j) {
   if (!j.ok) { $("fstat").textContent = j.error || "no hand data"; return; }
   LASTFORCE = j;
   const fl = j.flags || {};
-  $("fstat").textContent = `fz now = fingertip force sensor, live · hand: ${j.mode}${fl.overheat ? " · OVERHEAT" : ""}` +
-    `${fl.stale ? " · no data" : ""}`;
+  $("fstat").textContent = `${FSTAT} · hand: ${j.mode}${fl.overheat ? " · OVERHEAT" : ""}${fl.stale ? " · no data" : ""}`;
   $("fstat").style.color = j.mode === "estop" || fl.overheat ? "#ff8a8a" : "";
   for (const f of j.fingers) {
     const c = $("fz-" + f.name);
     if (!c) continue;
     const calc = f.calc || [null, null, null], fz = calc[2];
-    if (typeof fz === "number" && !(f.name in REAL.zero)) REAL.zero[f.name] = fz;
-    const d = typeof fz === "number" ? fz - REAL.zero[f.name] : null;
+    const d = typeof fz === "number" ? fz : null;
     c.classList.toggle("felt", d !== null && d >= 3 && d < 10);
     c.classList.toggle("touch", d !== null && d >= 10 && d < 40);
     c.classList.toggle("strong", d !== null && d >= 40);
     const v = c.querySelector(".v");
     v.innerHTML = "";
-    v.append(`${dash(fz)} Δ${d === null ? "–" : (d > 0 ? "+" : "") + d}`);
+    v.append(String(dash(fz)));
     if (f.stalled && f.stalled.length) v.append(el("span", {class: "stall"}, " STALL"));
     drawTaxels(c.querySelector("canvas"), f.fz);
   }
@@ -562,8 +625,6 @@ function realButtons() {                     // STOP HAND and the force panel: o
   if (REAL.buttons) return;
   REAL.buttons = true;
   $("btn-estop").classList.remove("hidden");
-  $("btn-zero").classList.remove("hidden");
-  $("btn-zero").onclick = () => { REAL.zero = {}; };
   $("btn-estop").onclick = async () => {
     const j = await api("/api/real/estop", {});
     $("banner").parentElement.classList.remove("hidden");
@@ -618,6 +679,7 @@ function emptyPage(banner, camCaption, keepTask) {
   renderInfo(null);
   $("msg").textContent = "";
   S = newState("plan");
+  ZOOM = null;
   redraw();
   $("banner").className = "banner wait";
   $("banner").textContent = banner;
@@ -672,12 +734,15 @@ function render(st) {
     });
     const last = st.request ? requestPictures(st.request) : [];
     emptyPage(endedBanner(st) + (REMOTE ? " Stay on this page: the next task appears here by itself." : ""), undefined, true);
-    $("banner").className = "banner " + (o.success ? "okb" : "err");
+    // the real hand has no automatic judge (o.success is the operator's, later): a neutral banner, not an error
+    $("banner").className = "banner " + (REAL.on || REMOTE ? "wait" : o.success ? "okb" : "err");
     $("count").textContent = st.request ? `calls used: ${st.request.call} of ${st.request.call_limit}` : "";
     showCam([...ends, ...last], 0, "end-" + st.id,
             ends.length ? `ended · "the end" = the last picture ${REAL.on ? "the runner" : "the simulator"} saved` : "ended");
     if (REAL.on && !REMOTE) {                                    // the board's own page judges (no operator console)
       $("judge").classList.remove("hidden");
+      ZOOM = null;                                               // less room for the (greyed) form now
+      fitRight();
       const op = o.operator;
       if (op && !REAL.judge) {
         REAL.judge = op.verdict;
@@ -704,9 +769,10 @@ function render(st) {
   $("msg").textContent = "";
   camForRequest(r);
   if (REAL.on) pollForces();
-  S = newState(r.kind);
+  S = newState(r.kind, r);
+  setPhase("your_turn");           // first: it hides the top banner, which changes the room the form is fitted to
+  ZOOM = null;
   redraw();
-  setPhase("your_turn");
   $("rscroll").scrollTop = 0;
 }
 
