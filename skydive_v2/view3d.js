@@ -2,8 +2,8 @@
 // wheel, the view buttons); the fingers are not moved by the page, only by the reports in the messages. The framing,
 // the Camera view, the hand's direction arrows and the left hand's mirror are skydive_v1's (prototype/pose.js).
 import * as THREE from "three";
-import { Hand3D } from "./hand3d.js?v=746ed59aa0";
-import { TactileLayout, N_POINTS } from "./tactile.js?v=746ed59aa0";
+import { Hand3D } from "./hand3d.js?v=bd46d82779";
+import { TactileLayout, N_POINTS } from "./tactile.js?v=bd46d82779";
 
 const C = window.Channels;
 const $ = (id) => document.getElementById(id);

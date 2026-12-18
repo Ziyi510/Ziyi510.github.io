@@ -2,7 +2,7 @@
 // prompt and the message's text), the live camera in place of the call's pictures (runda 2026-12-18), the hand of the
 // message on the 3D model, and one box for the reply. Check asks the server to read the reply as the runner does; Send
 // is open only for the text that has just passed Check.
-import * as view3d from "./view3d.js?v=746ed59aa0";
+import * as view3d from "./view3d.js?v=bd46d82779";
 
 const $ = (id) => document.getElementById(id);
 const API = window.SKYDIVE_API || "";                   // the website: the relay; on the hand computer: this server
@@ -13,6 +13,10 @@ const KEY = (() => {                                     // the website: #key=..
   return sessionStorage.getItem("skydive_v2_key") || "";
 })();
 const POLL_MS = 1500;
+const REFUSED_MS = 60000;            // key refused or address locked: ask once a minute, the camera waits (one wrong key
+                                     // asked over and over must never lock the lab's shared address out)
+const KEY_WHERE = "Open the link that ends in #key=... (the key is in ~/.config/skydive/v2_key on the hand computer).";
+let refused = false;
 
 let ep = null, st = null, req = null, reqKey = null, checked = null, busy = false;
 const CAM_MS = 700, CAM_RETRY_MS = 1500;                 // the live camera: the next picture this long after one arrives
@@ -22,8 +26,23 @@ async function api(path, body) {
   if (KEY) opt.headers["X-Board-Key"] = KEY;
   if (body !== undefined) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
   const r = await fetch(API + path, opt);
-  if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) throw await failure(r);
   return r.json();
+}
+async function failure(r) {                // an Error carrying the HTTP status and the other side's own words
+  const t = await r.text();
+  let said = t.slice(0, 300);
+  try { said = JSON.parse(t).error || said; } catch (_) { /* not JSON */ }
+  return Object.assign(new Error(`${r.status} ${said}`), { status: r.status, said });
+}
+// what went wrong between this page and the hand computer: [chip, the whole story]
+function trouble(e) {
+  if (e.status === 403) return ["Key not accepted", "The hand computer did not accept this page's key: " + e.said + ". "
+    + KEY_WHERE + " Trying again once a minute."];
+  if (e.status === 429) return ["Locked for 10 minutes", "Too many wrong keys reached the hand computer from this "
+    + "network (" + e.said + "). Close any page with an old key; trying again once a minute."];
+  if (e.status) return ["No connection: retrying…", e.said];
+  return ["No connection: retrying…", "The relay does not answer (" + e.message + ")."];
 }
 // the live camera: camera.jpg asked again shortly after the last one arrived (the relay carries no stream; the
 // picture needs the key, so it is fetched, not put in an <img src>)
@@ -31,8 +50,9 @@ let camUrl = null;
 async function camLoop() {
   let wait = CAM_MS;
   try {
+    if (refused) { setTimeout(camLoop, 1000); return; }   // the poll asks again; the camera waits for it
     const r = await fetch(API + "/api/live/camera.jpg?t=" + Date.now(), { headers: KEY ? { "X-Board-Key": KEY } : {}, cache: "no-store" });
-    if (!r.ok) throw new Error(r.status === 404 ? "no picture yet" : `camera: ${r.status}`);
+    if (!r.ok) throw r.status === 404 ? new Error("no picture yet") : await failure(r);
     const u = URL.createObjectURL(await r.blob()), old = camUrl;
     camUrl = u;
     $("cam").src = u;
@@ -40,7 +60,8 @@ async function camLoop() {
     $("camNone").classList.add("hidden");
     if (old) setTimeout(() => URL.revokeObjectURL(old), 2000);
   } catch (e) {
-    $("camNone").textContent = "No camera picture: " + e.message;
+    if (e.status === 403 || e.status === 429) refused = true;
+    $("camNone").textContent = "No camera picture: " + (e.status ? trouble(e)[1] : e.message);
     $("camNone").classList.remove("hidden");
     wait = CAM_RETRY_MS;
   }
@@ -127,6 +148,7 @@ function showPhase() {
 }
 
 async function poll() {
+  let next = POLL_MS;
   try {
     const cur = await api("/api/current");
     if (!cur.id) { st = null; ep = null; $("task").textContent = "(no episode yet)"; $("task").className = "muted"; await showRequest(); showPhase(); }
@@ -138,11 +160,18 @@ async function poll() {
       await showRequest();
       showPhase();
     }
+    refused = false;
   } catch (e) {
-    chip("No connection to the hand computer: retrying…", "over");
+    const [short, story] = trouble(e);
+    chip(short, "over");
+    $("chip").title = story;
+    refused = e.status === 403 || e.status === 429;
+    if (refused) next = REFUSED_MS;
+    $("camNone").textContent = story;
+    $("camNone").classList.remove("hidden");
   }
   renderTurn();
-  setTimeout(poll, POLL_MS);
+  setTimeout(poll, next);
 }
 
 async function check() {
@@ -193,5 +222,11 @@ $("camBox").onclick = () => { if (camUrl) { $("zoomImg").src = camUrl; $("zoom")
 window.__v2 = { state: () => ({ st, req, checked }) };
 
 view3d.start("config.json" + V).catch((e) => { $("cap3d").textContent = "3D model not loaded: " + e.message; });
-poll();
-camLoop();
+window.addEventListener("hashchange", () => { if (/key=/.test(location.hash)) location.reload(); });
+if (API && !KEY) {                         // the website with no key: ask nothing (every ask would count as a wrong key)
+  chip("No key", "over");
+  $("camNone").textContent = "This page has no key. " + KEY_WHERE;
+} else {
+  poll();
+  camLoop();
+}
