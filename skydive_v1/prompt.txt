@@ -20,8 +20,9 @@ Camera (top left). The buttons pick the picture:
 - the end: the last picture of an episode that has ended.
 - Click the picture itself to enlarge it; click again to make it small.
 
-3D hand (middle). Grey = the hand as measured now (the fingertip dots light up with pressure). Blue = the next step; a finger you change turns darker blue and gets a label. The fingertip colour shows the contact you SET (green touch, orange press, red through), not what happened. The model is always a right hand.
-- Oblique (default), Palm, Back, Side: show the model from that side. They are not the camera's view. Drag empty space to turn the view freely; the wheel on empty space zooms.
+3D hand (middle). Grey = the hand as measured now (the fingertip dots light up with pressure). Blue = the next step; a finger you change turns darker blue and gets a label. The fingertip colour shows the contact you SET (green touch, orange press, red through), not what happened. The model is this task's hand (a left hand is shown mirrored).
+- Camera (there when this task's setup describes the camera, and the view at the start): the model turned roughly as the real camera sees the hand (within about 25 degrees), so left, right, up and down on the model match the picture. Oblique, Palm, Back, Side: the model from that side. Drag empty space to turn the view freely; the wheel on empty space zooms.
+- Arrows from the wrist name the hand's directions (see 6): distal, palmar, radial (proximal, dorsal and ulnar point the opposite ways), and up (gravity) when the setup gives it ("palmar = up" when the two are the same). They are drawn over the model and cannot be dragged.
 - The model itself is a control (see 3): drag a finger part, turn the wheel over it, double-click a fingertip.
 
 Finger table (right, one row per finger: thumb, index, middle, ring, little):
@@ -34,11 +35,12 @@ Finger table (right, one row per finger: thumb, index, middle, ring, little):
 Stroke blocks (right; "thumb stroke" and "index stroke": only these two fingers can stroke). A stroke = the finger first touches (by itself if needed), then its pad slides along the surface by "mm", lifts, goes back and presses again, "repeat" times. Other contacts hold throughout. A pose you drag for a stroking finger is where the stroke starts.
 - off: no stroke (the default). Pressing off after another way puts back the contact the finger had before.
 - slide: the pad slides in the direction you pick (1 or 2 words).
-- turn: the pad travels round an axis, e.g. to roll a cylinder: pick 1 word for the axis, and clockwise / counterclockwise.
+- turn: the pad travels round an axis, e.g. to roll a cylinder: pick the axis (1 or 2 words) and clockwise / counterclockwise.
 - apart / together: two pads move away from / toward each other along the surface (give the other finger the same way). It sets end to "stay at the end".
   Picking slide, turn, apart or together sets the finger's Contact to press (touch for apart / together) if it was none or through.
-- direction (8 buttons, 2 rows: distal, proximal, palmar, dorsal / radial, ulnar, up, down): where the pad slides (slide: up to 2 words, never 2 opposite ones). For turn the row is called "axis": the 1 word the turning axis points along. Press a chosen word again to remove it. Faded with off, apart or together. Only the part along the surface counts.
-- clockwise / counterclockwise (row "turn"): the sense of a turn, as seen from the axis's tip looking back (the axis pointing at you). Only for turn.
+- direction (8 buttons, 2 rows: distal, proximal, palmar, dorsal / radial, ulnar, up, down): where the pad slides (slide: up to 2 words, never 2 opposite ones). For turn the row is called "axis": the 1 or 2 words the turning axis points along. Press a chosen word again to remove it. Faded with off, apart or together. Only the part along the surface counts.
+- press toward (8 buttons, 2 rows, the same words; optional): the way the pad presses INTO the surface, from the pad toward the object it touches (1 or 2 words). For slide, apart and together; faded with off and turn. Without it the controller estimates the surface from the contact; set it when the camera shows which way the touched surface faces. A slide direction on the same line is faded or "Not ready": the pad can only move along the surface.
+- clockwise / counterclockwise (row "turn"): the sense of the turn as seen from the end the axis word points to, looking back along the axis (axis ulnar: look from the ulnar side toward the radial side). Check: point a right thumb along the axis word; the curled fingers go counterclockwise. The pad travels round the axis in this sense, and so does the object where the pad does not slip. Only for turn.
 - mm 5 / 10 / 15 / 20: how far the PAD travels per stroke along the surface. It is not an angle.
 - force normal / firm: firm allows more load (on this hand's thumb only a little more). Used for the slide's push.
 - repeat 1 / 2 / 4 / 6 / 8 / 10 / 20 / 40: how many strokes. If two strokes in a row move the pad less than 1 mm, the rest are skipped.
@@ -50,6 +52,8 @@ Bottom right:
 - Clear: drops all your changes: the blue hand goes back to what the controller holds now.
 - Execute next step: sends the step to the hand. It uses one step of M. Faded unless it is "your turn", the step changes something, and nothing is "Not ready" (e.g. a slide or turn with no direction picked).
 
+System prompt (bottom, under the model and the controls): this text, with this task's setup. Click it to read it large; click again or press Esc to make it small.
+
 3. THE POSE: drag the blue hand (values 0 to 1, in steps of 0.05)
 - The part under the mouse turns yellow and a hint says what a drag changes. If a drag goes the wrong way, turn the view.
 - bend (0 open, 1 curled): drag a finger's middle part the way it curls. Both joints move together.
@@ -60,12 +64,12 @@ Bottom right:
 - In a step, fingers open, turn sideways, then close; the thumb closes last.
 
 4. TURNING SOMETHING ROUND (stroke turn)
-- Axis: the hand direction the object's axis points along (see 6), e.g. a cylinder's long axis.
+- Axis: the hand direction(s) the object's axis points along (see 6), e.g. a cylinder's long axis.
 - The pad must press the curved side, not the flat end: if the axis lies along the pad's push there is nothing to turn along, and the result says so.
 - Without slip an object of radius r turns mm / r radians per stroke. A quarter turn needs about 1.6 × r of pad travel in total (r = 15 mm: about 24 mm, e.g. repeat 3 × 10 mm). Short strokes, repeated, stay on a curved surface better than one long one.
 
 5. THE RESULT (left, under the camera)
-- Heading: "step k: met / unmet / anomaly (seconds)". "You asked:" repeats your step. At the first call it shows the hand at takeover and gravity ("down").
+- Heading: "step k: met / unmet / anomaly (seconds)". "You asked:" repeats your step. At the first call it shows the hand at takeover and gravity ("down"). When the text does not fit, the heading shows "more below: scroll ↓": scroll the panel to read the rest.
 - One line per finger: in the step or not · asked (the bend it was sent to, or "until contact") · now (the measured bend; reached / not reached) · contact (measured: free, touch, press, held …) · force (fingertip sensor; 0 = nothing on the fingertip) · met ✓ / ✗.
 - Lines under a finger: expect = the contact you asked for; stopped_at = what stopped it (contact, held back, nothing met); pose = where the pad faces and which part is lowest (to about 5 mm); held = joints that resist; range_left = bend still available; events, auto = what the controller noticed or corrected.
 - Asked versus got: expect is what you asked, contact is what was measured. expect press with contact free and stopped_at "nothing met" means the finger touched nothing.
@@ -75,5 +79,5 @@ Bottom right:
 
 6. DIRECTIONS (hand words)
 - distal = toward the extended fingertips, proximal = toward the wrist, palmar = out of the palm, dorsal = behind it, radial = toward the thumb, ulnar = toward the little finger; up / down = gravity.
-- On the 3D hand: the straight fingers point distal, the fingers curl toward palmar, the thumb is on the radial side.
-- In the camera: the SETUP above says where each hand direction points in the picture ("In the camera picture the hand's directions: …") and which one is up. Use it to name in hand words what you see.
+- On the 3D hand: the arrows from the wrist; also, the straight fingers point distal, the fingers curl toward palmar, the thumb is on the radial side.
+- In the camera: the SETUP above says where each hand direction points in the picture ("In the camera picture the hand's directions: …") and which one is up. Use it, or the model in the Camera view, to name in hand words what you see.

@@ -252,13 +252,19 @@ export function connect(app) {
     setResult(L.join("\n"));
   }
 
-  function setResult(text) {                 // the largest text (12.5 px down to 8 px) that fits the panel
+  // the largest text (12.5 px down to 10 px) that fits the panel; smaller is hard to read in a screenshot, so a longer
+  // result scrolls, and the heading says so
+  function setResult(text) {
     const box = $("resultText");
     box.textContent = text;
-    for (let px = 12.5; px >= 8; px -= 0.5) {
+    box.scrollTop = 0;
+    for (let px = 12.5; px >= 10; px -= 0.5) {
       box.style.fontSize = px + "px";
       if (box.scrollHeight <= box.clientHeight + 1) break;
     }
+    const more = () => $("resultMore").classList.toggle("hidden", box.scrollTop + box.clientHeight >= box.scrollHeight - 2);
+    box.onscroll = more;
+    more();
   }
 
   function showEnded(st) {

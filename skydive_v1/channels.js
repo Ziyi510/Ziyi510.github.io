@@ -101,7 +101,107 @@
   C.STROKE_FINGERS = ["thumb", "index"];                      // v1 offers stroke to these two only
   C.SPEEDS = ["slow", "normal", "fast"];
   C.HOLDS = [0, 1, 2, 5];
-  C.defaultStroke = () => ({how: "dir", words: [], sense: "clockwise", mm: 10, repeat: 1, force: "normal", end: "return"});
+  // normal: the hand directions the pad presses into the surface ("press toward" on the page; protocol "normal", which
+  // goes with "dir": slide, apart, together). Empty: the controller estimates it from the contact.
+  C.defaultStroke = () => ({how: "dir", words: [], sense: "clockwise", mm: 10, repeat: 1, force: "normal", end: "return",
+    normal: []});
+  C.MAX_WORDS = {dir: 2, about: 2, normal: 2};                // words per direction on the page (the protocol: any, + joined)
+  C.takesNormal = (k) => k.how !== "about";                   // dir, apart, together (not turn)
+
+  // ------------------------------------------------------------- hand directions --
+  // The controller's hand frame (controller.py HAND_AXES): x distal, y palmar, z radial (a right-handed frame on the
+  // right hand; on the left hand the same words, mirrored).
+  C.HAND_AXES = {distal: [1, 0, 0], proximal: [-1, 0, 0], palmar: [0, 1, 0], dorsal: [0, -1, 0], radial: [0, 0, 1],
+    ulnar: [0, 0, -1]};
+  const unit = (v) => { const n = Math.hypot(...v); return n > 1e-9 ? v.map((x) => x / n) : null; };
+  C.wordsVec = (words) => {                                   // ["proximal", "palmar"] -> unit vector, null with up / down
+    if (!words.length || words.some((w) => !C.HAND_AXES[w])) return null;
+    return unit(words.reduce((a, w) => a.map((x, i) => x + C.HAND_AXES[w][i]), [0, 0, 0]));
+  };
+  // One phrase of the setup text (lrd_v2/fit_camera.py _say_direction, lrd_v2/real_tasks.json mount sentences):
+  // "the hand's radial direction" | "the hand's roughly radial side" | "between the hand's distal and dorsal sides" |
+  // "between the hand's distal and dorsal sides (distal more)" -> a unit vector in the hand frame, or null.
+  C.handPhrase = (text) => {
+    if (typeof text !== "string") return null;
+    const W = "(distal|proximal|palmar|dorsal|radial|ulnar)";
+    let m = text.match(new RegExp(`between the hand's ${W} and ${W} (?:sides|directions)(?: \\((\\w+) more\\))?`));
+    if (m) {
+      const a = C.HAND_AXES[m[1]], b = C.HAND_AXES[m[2]];
+      const [wa, wb] = m[3] === m[1] ? [0.83, 0.56] : m[3] === m[2] ? [0.56, 0.83] : [1, 1];   // "(a more)": a 0.15 ahead
+      return unit(a.map((x, i) => wa * x + wb * b[i]));
+    }
+    m = text.match(new RegExp(`the hand's (?:roughly )?${W} (?:side|direction)`));
+    return m ? C.HAND_AXES[m[1]].slice() : null;
+  };
+  // The run's camera, from the two camera sentences of its setup (both written from the camera fit):
+  //   lrd_v2/fit_camera.py camera_sentence: "The camera looks from …; up in its picture is …, right is …." (the camera's
+  //     axes in hand directions, each named by its largest one or two parts), and
+  //   lrd_v2/real_camera.py picture_axes_text: "In the camera picture the hand's directions: distal points down-left and
+  //     toward the camera, …" (each hand direction in the picture: one of 8 ways, toward / away when more than 30°
+  //     out of the picture).
+  // Each says part of one rotation; their average, made a rotation again (the nearest one), is within about 25° of
+  // the fit (tests/test_views.py, every fit in the repository). -> {from, up, right}: unit vectors in the hand frame
+  // (from: where the camera is, seen from the hand), or null when the setup has no camera sentence.
+  const PICTURE_WAYS = ["right", "up-right", "up", "up-left", "left", "down-left", "down", "down-right"];
+  C.parsePictureAxes = (text) => {                            // -> {0|1|2: [x right, y up, z toward the viewer]}
+    const out = {};
+    if (typeof text !== "string" || !/In the camera picture the hand's directions:/.test(text)) return out;
+    for (const [name, i] of [["distal", 0], ["palmar", 1], ["radial", 2]]) {
+      const m = text.match(new RegExp(`\\b${name} points (?:almost straight (toward|away from) the camera|` +
+        `(${PICTURE_WAYS.join("|")})(?: and (toward|away from) the camera)?)`));
+      if (!m) continue;
+      if (m[1]) { out[i] = [0, 0, m[1] === "toward" ? 1 : -1]; continue; }
+      const th = PICTURE_WAYS.indexOf(m[2]) * Math.PI / 4, z = !m[3] ? 0 : m[3] === "toward" ? 0.71 : -0.71;
+      const r = Math.sqrt(1 - z * z);
+      out[i] = [r * Math.cos(th), r * Math.sin(th), z];
+    }
+    return out;
+  };
+  const det3 = (A) => A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0])
+    + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+  const nearestRotation = (X) => {                            // polar decomposition: X <- (X + X^-T) / 2, repeated
+    for (let k = 0; k < 40; k++) {
+      const A = X, d = det3(A);
+      if (Math.abs(d) < 1e-9) return null;
+      const cof = [
+        [A[1][1] * A[2][2] - A[1][2] * A[2][1], -(A[1][0] * A[2][2] - A[1][2] * A[2][0]), A[1][0] * A[2][1] - A[1][1] * A[2][0]],
+        [-(A[0][1] * A[2][2] - A[0][2] * A[2][1]), A[0][0] * A[2][2] - A[0][2] * A[2][0], -(A[0][0] * A[2][1] - A[0][1] * A[2][0])],
+        [A[0][1] * A[1][2] - A[0][2] * A[1][1], -(A[0][0] * A[1][2] - A[0][2] * A[1][0]), A[0][0] * A[1][1] - A[0][1] * A[1][0]]];
+      X = A.map((row, i) => row.map((x, j) => (x + cof[i][j] / d) / 2));
+    }
+    return X;
+  };
+  C.parseCamera = (text) => {
+    const m = typeof text === "string" &&
+      text.match(/The camera looks from (.+?); up in its picture is (.+?), right is (.+?)\.(?:\s|$)/);
+    if (!m) return null;
+    const from = C.handPhrase(m[1]), up = C.handPhrase(m[2]), right = C.handPhrase(m[3]);
+    if (!from || !up || !right) return null;
+    // rows: the camera's right, up and toward-the-viewer axes in the hand frame; columns: the hand's axes in the camera
+    const X = [right.slice(), up.slice(), from.slice()];
+    const cols = C.parsePictureAxes(text);
+    for (const [i, v] of Object.entries(cols)) for (let r = 0; r < 3; r++) X[r][i] = (X[r][i] + v[r]) / 2;
+    const R = nearestRotation(X);
+    return R ? {right: R[0], up: R[1], from: R[2]} : null;
+  };
+  // The 3D model's display frame (showhand/console/hand3d.js): +x toward the thumb, +y to the fingertips, +z out of the
+  // palm; a left hand is the right model mirrored in x. A hand-frame vector in display coordinates:
+  C.displayVec = (v, left) => [left ? -v[2] : v[2], v[0], v[1]];
+  // The page's "Camera" view: where the model is seen from (back: from the target toward the eye), the picture's up
+  // (made square to back) and right (up x back, as a three.js camera's x), all in display coordinates.
+  C.cameraBasis = (cam, left) => {
+    const back = unit(C.displayVec(cam.from, left)), u = C.displayVec(cam.up, left);
+    const d = u[0] * back[0] + u[1] * back[1] + u[2] * back[2];
+    const up = unit(u.map((x, i) => x - d * back[i]));
+    if (!up) return null;
+    const right = [up[1] * back[2] - up[2] * back[1], up[2] * back[0] - up[0] * back[2], up[0] * back[1] - up[1] * back[0]];
+    return {back, up, right};
+  };
+  // gravity: "World up is the hand's palmar direction." (the mount sentence)
+  C.parseWorldUp = (text) => {
+    const m = typeof text === "string" && text.match(/World up is (.+?)\./);
+    return m ? C.handPhrase(m[1]) : null;
+  };
 
   // an open hand: every finger straight and free, thumb at the side slot, index centred
   C.openState = () => {
@@ -176,7 +276,10 @@
         if (holds(s[f])) { s[f].force = "none"; s[f].part = "pad"; }
       }
     }
-    for (const f of C.FINGERS) { s[f].mode = "pose"; s[f].stroke = s[f].stroke || C.defaultStroke(); }
+    for (const f of C.FINGERS) {
+      s[f].mode = "pose";
+      s[f].stroke = Object.assign(C.defaultStroke(), s[f].stroke || {});   // (a state kept by an older page: no normal)
+    }
     return s;
   };
 
@@ -185,11 +288,20 @@
     if (k.how === "dir") o.dir = k.words.join(" + ");
     else if (k.how === "about") { o.about = k.words.join(" + "); o.sense = k.sense; }
     else o.dir = k.how;                                       // apart | together
+    if (C.takesNormal(k) && k.normal && k.normal.length) o.normal = k.normal.join(" + ");
     Object.assign(o, {mm: k.mm, repeat: k.repeat, force: k.force, end: k.end});
     return o;
   };
-  C.strokeProblem = (f, k) => ((k.how === "dir" || k.how === "about") && !k.words.length
-    ? `${f} stroke: pick a ${k.how === "dir" ? "direction" : "turning axis"}` : null);
+  C.strokeProblem = (f, k) => {
+    if ((k.how === "dir" || k.how === "about") && !k.words.length)
+      return `${f} stroke: pick a ${k.how === "dir" ? "direction" : "turning axis"}`;
+    if (k.how === "dir" && k.normal && k.normal.length) {     // nothing would be left along the surface
+      const d = C.wordsVec(k.words), n = C.wordsVec(k.normal);
+      if (d && n && Math.abs(d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) > 0.97)
+        return `${f} stroke: the direction lies along "press toward"; slide along the surface`;
+    }
+    return null;
+  };
 
   // What one finger's entry in the step says, going from `now` (what the controller holds) to `want`. The
   // protocol: a channel value stays until a step changes it; a bend without tip restores the coupling (so a set tip

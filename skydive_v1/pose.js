@@ -38,6 +38,7 @@ let live = null;                                   // the hand's measured joints
 let turn = !LINKED;                                // on the website: Execute only while the controller waits
 let note = null;                                   // link.js: a line instead of "This step changes ..."
 let PROMPT = "", setup = "", side = null;
+let camInfo = null, worldUp = null, mirrored = false;  // from this run's setup (link.js): the camera, gravity, a left hand
 
 // ------------------------------------------------------------------ model --
 function value(f, field) {                         // bend / tip as 0..1 (a coupled tip: where the bend puts it)
@@ -166,29 +167,49 @@ function placeLabels() {                           // every frame: labels follow
       shown[i].d.style.top = shown[i].y + "px";
     }
   }
+  placeAxisLabels();
   requestAnimationFrame(placeLabels);
 }
 
-// the whole open hand in the picture, tight, from a view preset's direction (the presets' fixed distance crops the
-// hand in a wide, low viewport): every vertex of the open hand (the mount below it left out) must be in the frustum
+// The view: the hand's whole reach in the picture, tight, from a preset's direction or the camera's. The points are the
+// model at every corner of its range (open and curled, each thumb slot, the index centred and spread; the mount below
+// left out), so the framing neither crops a curled hand nor moves from step to step.
+const PRESETS = { oblique: [190, 70, 330], palm: [0, 0, 420], back: [0, 0, -420], side: [420, 0, 30] };  // hand3d VIEWS - TARGET
 let pts = null, center = null, view = "oblique";
-function fit(name) {
-  view = name || view;
-  h3.setView(view);
-  if (!pts) {
-    h3.hand.setPose(M.pose(C.openState()));
+function envelope() {
+  pts = [];
+  for (const slot of M.slots) for (const bend of [0, 1]) for (const sway of M.sways) {
+    const s = C.openState();
+    for (const f of FINGERS) s[f].bend = bend;
+    s.thumb.opp = slot;
+    s.index.sway = sway;
+    h3.hand.setPose(M.pose(s));
     h3.hand.root.updateMatrixWorld(true);
-    pts = [];
     h3.hand.root.traverse((m) => {
       if (!m.isMesh || m.geometry.type === "CylinderGeometry") return;
       const a = m.geometry.attributes.position;
-      for (let i = 0; i < a.count; i += 3) pts.push(new THREE.Vector3().fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld));
+      for (let i = 0; i < a.count; i += 5) pts.push(new THREE.Vector3().fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld));
     });
-    center = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
-    h3.hand.setPose(M.pose(now));
   }
-  const cam = h3.camera, back = cam.position.clone().sub(h3.controls.target).normalize();
-  const up = new THREE.Vector3(0, 1, 0), right = up.clone().cross(back).normalize(), up2 = back.clone().cross(right);
+  center = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
+  h3.hand.setPose(M.pose(now));
+}
+const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+function viewDirs(name) {                          // -> {back (target to eye), up}, unit vectors
+  if (name === "camera" && camInfo) {
+    const b = C.cameraBasis(camInfo, mirrored);
+    if (b) return { back: V3(b.back), up: V3(b.up) };
+  }
+  const p = PRESETS[name] || PRESETS.oblique;
+  return { back: new THREE.Vector3(mirrored ? -p[0] : p[0], p[1], p[2]).normalize(), up: new THREE.Vector3(0, 1, 0) };
+}
+function fit(name) {
+  view = name || view;
+  if (view === "camera" && !camInfo) view = "oblique";
+  [...$("views").children].forEach((x) => x.classList.toggle("on", x.dataset.view === view));
+  if (!pts) envelope();
+  const cam = h3.camera, { back, up } = viewDirs(view);
+  const right = up.clone().cross(back).normalize(), up2 = back.clone().cross(right);
   const tv = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) * 0.94, th = tv * cam.aspect;
   let d = 0;
   for (const p of pts) {
@@ -196,8 +217,59 @@ function fit(name) {
     d = Math.max(d, z + Math.abs(v.dot(right)) / th, z + Math.abs(v.dot(up2)) / tv);
   }
   h3.controls.target.copy(center);
+  cam.up.copy(up2);
   cam.position.copy(center).addScaledVector(back, d);
+  cam.lookAt(center);
   h3.controls.update();
+}
+
+// The hand's directions on the model: arrows from the wrist (distal, palmar, radial; proximal, dorsal and ulnar are
+// the opposite ways) and, when the setup gives gravity, up. Drawn over the model, never picked.
+const AXIS_COLORS = { distal: 0xf1f5f9, palmar: 0x22d3ee, radial: 0xf472b6, up: 0xfacc15 };
+let axes = null;
+function buildAxes() {
+  if (axes) { h3.scene.remove(axes.group); axes.labels.forEach((l) => l.el.remove()); }
+  const group = new THREE.Group(), labels = [], origin = new THREE.Vector3(0, 2, 0), L = 58;
+  const items = ["distal", "palmar", "radial"].map((w) => ({ w, v: V3(C.displayVec(C.HAND_AXES[w], mirrored)), text: w }));
+  if (worldUp) {
+    const u = V3(C.displayVec(worldUp, mirrored)).normalize(), same = items.find((x) => x.v.dot(u) > 0.97);
+    if (same) same.text += " = up";
+    else items.push({ w: "up", v: u, text: "up" });
+  }
+  for (const it of items) {
+    const a = new THREE.ArrowHelper(it.v.clone().normalize(), origin, L, AXIS_COLORS[it.w], 13, 7);
+    a.traverse((m) => { if (m.material) { m.material.depthTest = false; m.material.transparent = true; m.material.opacity = 0.9; } m.renderOrder = 20; });
+    group.add(a);
+    const el = document.createElement("div");
+    el.className = "axlabel";
+    el.textContent = it.text;
+    el.style.color = "#" + AXIS_COLORS[it.w].toString(16).padStart(6, "0");
+    $("labels").appendChild(el);
+    labels.push({ el, at: origin.clone().addScaledVector(it.v.clone().normalize(), L + 9) });
+  }
+  h3.scene.add(group);
+  axes = { group, labels };
+}
+function placeAxisLabels() {
+  if (!axes) return;
+  const W = h3.renderer.domElement.clientWidth, H = h3.renderer.domElement.clientHeight;
+  for (const { el, at } of axes.labels) {          // inside the picture, below the view buttons
+    const p = toScreen(at), w = el.offsetWidth, h = el.offsetHeight;
+    el.style.left = Math.min(Math.max(p.x, w / 2 + 4), W - w / 2 - 4) + "px";
+    el.style.top = Math.min(Math.max(p.y, 40 + h / 2), H - h / 2 - 4) + "px";
+  }
+}
+
+// a left hand: the right model mirrored side to side (hand3d.js HandRig's mirror), and the views with it
+function setSide(hand) {
+  const m = hand === "left";
+  if (m === mirrored) return;
+  mirrored = m;
+  for (const rig of [h3.hand, h3.ghost]) rig.root.children[0].scale.x = m ? -1 : 1;   // the URDF group
+  h3.mirror = m;
+  pts = null;
+  buildAxes();
+  fit();
 }
 
 // --------------------------------------------------------------- pointer --
@@ -363,10 +435,24 @@ function buildControls() {
   $("views").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
-    [...$("views").children].forEach((x) => x.classList.toggle("on", x === b));
     fit(b.dataset.view);
   });
   $("cam").onclick = () => $("cam").classList.toggle("big");
+  $("promptCard").onclick = () => {                 // large: the biggest text (15 px down to 11 px) that fits the screen
+    const card = $("promptCard"), box = $("promptText"), big = card.classList.toggle("big");
+    box.style.fontSize = "";
+    box.scrollTop = 0;
+    if (!big) return;
+    for (let px = 15; px >= 11; px -= 0.5) {
+      box.style.fontSize = px + "px";
+      if (box.scrollHeight <= box.clientHeight + 1) break;
+    }
+  };
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if ($("promptCard").classList.contains("big")) $("promptCard").onclick();
+    $("cam").classList.remove("big");
+  });
 }
 
 function setForce(f, v) {
@@ -389,7 +475,7 @@ function setWay(f, v) {                           // off: no stroke; otherwise a
   if (v !== k.how) {
     k.how = v;
     if (v === "apart" || v === "together") k.end = "stay";
-    if (v === "about") k.words = k.words.slice(0, 1);
+    if (v === "about") k.words = k.words.slice(0, C.MAX_WORDS.about);
   }
   if (!["touch", "press"].includes(want[f].force)) {
     const before = { force: want[f].force, part: want[f].part };
@@ -414,15 +500,21 @@ function renderControls() {
 function renderStroke() {
   for (const f of C.STROKE_FINGERS) {
     const w = want[f], k = w.stroke, on = w.mode === "stroke", box = $("stroke-" + f);
-    const dirs = on && (k.how === "dir" || k.how === "about");
+    const dirs = on && (k.how === "dir" || k.how === "about"), presses = on && C.takesNormal(k);
     box.classList.toggle("on", on);
     mark($(`way-${f}`), on ? k.how : "off", false);
-    for (const id of [`words1-${f}`, `words2-${f}`]) {
-      const el = $(id);
-      mark(el, null, false, (v) => !dirs || (!k.words.includes(v)
-        && (k.words.length >= (k.how === "about" ? 1 : 2) || k.words.includes(C.OPPOSITE[v]))));
-      for (const b of el.children) b.classList.toggle("on", dirs && k.words.includes(b.dataset.v));
-    }
+    // a word row: chosen words on; a word that would be one too many, or opposite a chosen one, faded; a slide
+    // direction and "press toward" of one word each cannot be the same line (nothing left along the surface)
+    const words = (ids, active, list, max, other) => {
+      for (const id of ids) {
+        const el = $(id);
+        mark(el, null, false, (v) => !active || (!list.includes(v) && (list.length >= max || list.includes(C.OPPOSITE[v])
+          || (other.length === 1 && (other[0] === v || other[0] === C.OPPOSITE[v])))));
+        for (const b of el.children) b.classList.toggle("on", active && list.includes(b.dataset.v));
+      }
+    };
+    words([`words1-${f}`, `words2-${f}`], dirs, k.words, C.MAX_WORDS[k.how] || 2, k.how === "dir" ? k.normal : []);
+    words([`nwords1-${f}`, `nwords2-${f}`], presses, k.normal, C.MAX_WORDS.normal, k.how === "dir" ? k.words : []);
     $(`dirlab-${f}`).textContent = on && k.how === "about" ? "axis" : "direction";
     mark($(`sense-${f}`), on && k.how === "about" ? k.sense : null, false, () => !(on && k.how === "about"));
     mark($(`mm-${f}`), on ? k.mm : null, false, () => !on);
@@ -437,6 +529,8 @@ function buildStroke(f) {
   row(`<span class="shead">${f} stroke</span><span class="seg" id="way-${f}"></span>`);
   row(`<span class="slab" id="dirlab-${f}">direction</span><span class="seg" id="words1-${f}"></span>`);
   row(`<span class="slab"></span><span class="seg" id="words2-${f}"></span>`);
+  row(`<span class="slab">press toward</span><span class="seg" id="nwords1-${f}"></span>`);
+  row(`<span class="slab"></span><span class="seg" id="nwords2-${f}"></span>`);
   row(`<span class="slab">turn</span><span class="seg" id="sense-${f}"></span>`);
   row(`<span class="slab">mm</span><span class="seg" id="mm-${f}"></span><span class="lab gap">force</span><span class="seg" id="sforce-${f}"></span>`);
   row(`<span class="slab">repeat</span><span class="seg" id="rep-${f}"></span>`);
@@ -445,6 +539,9 @@ function buildStroke(f) {
   const word = (v) => edit(() => { const ws = k().words; k().words = ws.includes(v) ? ws.filter((x) => x !== v) : ws.concat([v]); });
   seg($(`words1-${f}`), C.DIR_WORDS.slice(0, 4).map((w) => [w, w]), word);
   seg($(`words2-${f}`), C.DIR_WORDS.slice(4).map((w) => [w, w]), word);
+  const nword = (v) => edit(() => { const ws = k().normal; k().normal = ws.includes(v) ? ws.filter((x) => x !== v) : ws.concat([v]); });
+  seg($(`nwords1-${f}`), C.DIR_WORDS.slice(0, 4).map((w) => [w, w]), nword);
+  seg($(`nwords2-${f}`), C.DIR_WORDS.slice(4).map((w) => [w, w]), nword);
   seg($(`sense-${f}`), C.SENSES.map((s) => [s, s]), (v) => edit(() => (k().sense = v)));
   seg($(`mm-${f}`), MMS.map((x) => [x, x]), (v) => edit(() => (k().mm = +v)));
   seg($(`rep-${f}`), REPEATS.map((x) => [x, x]), (v) => edit(() => (k().repeat = +v)));
@@ -497,6 +594,7 @@ async function start() {
   el.addEventListener("pointerleave", () => { if (!drag && hover) { hover = null; $("hint").classList.add("hidden"); render(); } });
   new ResizeObserver(() => requestAnimationFrame(() => fit())).observe(el);
   render();
+  buildAxes();
   fit("oblique");
   placeLabels();
   fetch("prompt.txt" + V).then((r) => r.text()).then((t) => { PROMPT = t; showPrompt(); });
@@ -513,6 +611,9 @@ async function start() {
     tipAt: (f, patch) => tipAt(f, patch || {}),
     grad: (f, field) => gradient(f, field, value(f, field)),     // screen pixels per unit of the value
     pick: (x, y) => pick({ clientX: x, clientY: y }),               // what a press at page point (x, y) would take
+    view: () => ({ view, mirrored, camInfo, worldUp, up: h3.camera.up.toArray(),
+      back: h3.camera.position.clone().sub(h3.controls.target).normalize().toArray(),
+      axes: axes ? axes.labels.map((l) => l.el.textContent) : [] }),
   };
   if (LINKED) {
     // what link.js may do to the page: put in the hand the controller holds (blue starts from it), the measured hand
@@ -522,7 +623,17 @@ async function start() {
       setNow(s) { now = C.copy(s); want = C.copy(s); undo = []; drag = null; render(); },
       setLive(x) { live = x; if (!drag) render(); },
       setTurn(on, text, bad) { turn = on; note = text ? { text, bad: !!bad } : null; render(); },
-      setSetup(text, hand) { setup = text || ""; side = hand || null; showPrompt(); },
+      setSetup(text, hand) {
+        const fresh = (text || "") !== setup;
+        setup = text || ""; side = hand || null; showPrompt();
+        if (!fresh) return;
+        camInfo = C.parseCamera(setup);
+        worldUp = C.parseWorldUp(setup);
+        $("viewCam").classList.toggle("hidden", !camInfo);
+        setSide(side);
+        buildAxes();
+        fit(camInfo ? "camera" : view === "camera" ? "oblique" : view);   // a new setup starts in the camera's view
+      },
     };
     window.__proto.app = app;
     link = (await import("./link.js" + V)).connect(app);

@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skydive v1</title>
-<!-- skydive v1 page: written by lrd/skydive_v1/tools/export_page.py (version 8c527224ca); edit lrd/skydive_v1/prototype/, not this folder -->
+<!-- skydive v1 page: written by lrd/skydive_v1/tools/export_page.py (version 6b53d23f7b); edit lrd/skydive_v1/prototype/, not this folder -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<script src="key.js?v=8c527224ca"></script>
-<script>window.SKYDIVE_API = "https://skydive-relay.yang-ziyi.com"; window.SKYDIVE_VERSION = "8c527224ca";</script>
-<link rel="stylesheet" href="style.css?v=8c527224ca">
+<script src="key.js?v=6b53d23f7b"></script>
+<script>window.SKYDIVE_API = "https://skydive-relay.yang-ziyi.com"; window.SKYDIVE_VERSION = "6b53d23f7b";</script>
+<link rel="stylesheet" href="style.css?v=6b53d23f7b">
 <script type="importmap">
   { "imports": { "three": "./three/three.module.min.js" } }
 </script>
-<script src="channels.js?v=8c527224ca"></script>
+<script src="channels.js?v=6b53d23f7b"></script>
 </head>
 <body>
 <header class="bar">
@@ -32,7 +32,7 @@
       <div class="cam" id="cam"><div class="camnote">The live camera picture is shown here.<br><span class="muted">(not connected in this prototype)</span></div></div>
     </div>
     <div class="card result">
-      <div class="head" id="resultHead">Last step's result</div>
+      <div class="head"><span id="resultHead">Last step's result</span><span id="resultMore" class="more hidden">more below: scroll ↓</span></div>
       <pre id="resultText"></pre>
     </div>
   </section>
@@ -40,6 +40,7 @@
   <section class="right">
     <div class="card viewport" id="three">
       <div class="views" id="views">
+        <button data-view="camera" id="viewCam" class="hidden">Camera</button>
         <button data-view="oblique" class="on">Oblique</button>
         <button data-view="palm">Palm</button>
         <button data-view="back">Back</button>
@@ -69,12 +70,12 @@
     </div>
   </section>
 
-  <section class="card bottom">
-    <div class="head">System prompt</div>
+  <section class="card bottom" id="promptCard">
+    <div class="head">System prompt <span class="muted">· click to enlarge, again (or Esc) to make it small</span></div>
     <div class="prompt" id="promptText"></div>
   </section>
 </main>
 
-<script type="module" src="pose.js?v=8c527224ca"></script>
+<script type="module" src="pose.js?v=6b53d23f7b"></script>
 </body>
 </html>
