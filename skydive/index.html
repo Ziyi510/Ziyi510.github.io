@@ -3,115 +3,169 @@
 <head>
 <meta charset="utf-8">
 <title>Skydive</title>
-<!-- skydive page: written by lrd/skydive_v0/tools/export_page.py (version 918e618c3a); edit the board's files, not this folder -->
+<!-- skydive page: written by lrd/skydive_v0/tools/export_page.py (version f00b6dec6b); edit the board's files, not this folder -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<link rel="stylesheet" href="common.css?v=918e618c3a">
+<link rel="stylesheet" href="common.css?v=f00b6dec6b">
 <style>
-  .left { flex-basis: 47%; }
-  /* the fixed camera panel: always the newest picture, whatever the request text below is scrolled to */
-  .cam { flex: none; padding: 8px 10px 6px; border-bottom: 1px solid var(--line); background: #0f1216; }
-  .camhead { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; min-height: 30px; }
-  .camhead .seg button { min-height: 28px; padding: 2px 10px; font-size: 13px; }
-  .camimg { height: 43vh; display: flex; align-items: center; justify-content: center; background: #000;
+  /* One screen (2026-12-18): left = what you see (camera, fingertip forces, the hand, what the last stage did),
+     right = what you do (one stage, or done / fail). The full prompt opens in a window (the "Prompt" button). */
+  /* the camera box takes the camera's own shape (1280 x 720 on the real hand; gui.js sets --cam-ar from the pictures
+     it gets), and the left column is as wide as that box */
+  :root { --cam-h: 33vh; --cam-ar: 1.7778; }
+  body { display: flex; flex-direction: column; }
+  main { flex: 1; height: auto; min-height: 0; }
+  header { flex: none; height: auto; min-height: 54px; align-items: center; }
+  header .task { white-space: normal; overflow: visible; color: var(--text); font-size: 15px; line-height: 1.3; }
+  header .task.none { color: var(--dim); }
+  .left { flex: 0 0 calc(var(--cam-h) * var(--cam-ar) + 38px); max-width: 62%; padding: 8px; gap: 8px; overflow: hidden; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; flex: none; }
+  .panel .ph { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; min-height: 24px; flex-wrap: wrap; }
+  .panel .ph b { font-size: 13px; color: #cfe3ff; text-transform: uppercase; letter-spacing: .04em; }
+  .panel .ph .seg button { min-height: 24px; padding: 1px 9px; font-size: 12.5px; }
+  .camimg { height: var(--cam-h); display: flex; align-items: center; justify-content: center; background: #000;
     border-radius: 6px; overflow: hidden; }
   .camimg img { max-width: 100%; max-height: 100%; cursor: zoom-in; }
-  .camimg .none { color: var(--dim); padding: 16px; white-space: pre-wrap; font-family: var(--mono); font-size: 13px;
-    max-height: 100%; overflow: auto; align-self: stretch; width: 100%; }
-  .camcap { font-size: 13px; margin-top: 4px; color: var(--dim); }
-  body.real .camimg { height: 34vh; }
-  /* real hand: fingertip forces, live from the hand server */
-  .force { flex: none; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-  .force .fhead { display: flex; gap: 10px; align-items: center; font-size: 13px; margin-bottom: 4px; }
-  .force .cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-  .fcard { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font-size: 12px; }
-  .fcard.touch { border-color: #ffb020; }
-  .fcard .fn { font-weight: 700; font-size: 13px; }
-  .fcard .fz { font-size: 18px; font-weight: 700; font-family: var(--mono); }
-  .fcard canvas { width: 100%; height: 44px; image-rendering: pixelated; background: #000; border-radius: 3px; display: block; }
-  .fcard .stall { color: #ff8a8a; font-weight: 700; }
+  .camimg .none { color: var(--dim); font-size: 14px; }
+  .camcap { display: none; }
+  /* fingertip forces: one compact chip per finger */
+  .chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .fchip { display: flex; gap: 6px; align-items: center; background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 7px; padding: 3px 6px; font-size: 12px; }
+  /* the fingertip force against the method's own levels (controller_real.json sensing.tip_force): felt from 3,
+     contact at 10, a give-way can be seen from a peak of 40 */
+  td.fznow { white-space: nowrap; font-family: var(--mono); }
+  td.fznow canvas { width: 20px; height: 17px; image-rendering: pixelated; background: #000; border-radius: 2px;
+    vertical-align: middle; margin-right: 4px; }
+  td.fznow.felt { background: #2a2716; } td.fznow.touch { background: #4a4010; color: #ffe066; }
+  td.fznow.strong { background: #5a3410; color: #ffb366; }
+  td.fznow .stall { color: #ff8a8a; font-weight: 700; }
+  .fchip canvas { width: 30px; height: 25px; image-rendering: pixelated; background: #000; border-radius: 3px; flex: none; }
+  .fchip .fn { font-weight: 700; font-size: 11.5px; }
+  .fchip .fz { font-family: var(--mono); font-weight: 700; font-size: 13px; }
+  .fchip > div { white-space: nowrap; overflow: hidden; }
+  .fchip .sub { color: var(--dim); font-size: 11px; }
+  .fchip .stall { color: #ff8a8a; font-weight: 700; }
   button.estop { background: #b00020; border-color: #ff5d5d; font-weight: 800; letter-spacing: .03em; }
+  table.t { border-collapse: collapse; width: 100%; font-size: 13px; }
+  table.t td, table.t th { border-bottom: 1px solid var(--line); padding: 1px 5px; text-align: left; vertical-align: top; }
+  table.t tr.more td { color: var(--dim); font-size: .92em; padding-top: 0; }
+  #hand table.t { font-size: 12px; }
+  #hand .ph, #fb .ph, #force .ph { margin-bottom: 3px; min-height: 20px; }
+  table.t tr:last-child td { border-bottom: none; }
+  table.t th { color: var(--dim); font-weight: 600; font-size: 12px; }
+  table.t tr.off td { color: #ffd479; }
+  .more { font-size: 11.5px; color: var(--dim); margin-top: 4px; white-space: pre-wrap; }
+  /* what the last stage did: the rest of the left column */
+  #fb { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #info { flex: 1; min-height: 0; overflow: auto; font-size: 13px; line-height: 1.25; }
+  #info .sec { margin: 6px 0 2px; font-size: .92em; color: #cfe3ff; text-transform: uppercase; letter-spacing: .03em; }
+  #info table.t { font-size: 1em; } #info table.t th { font-size: .92em; }
+  html, body { overflow: hidden; }
+  #info .sec:first-child { margin-top: 0; }
+  #info .line { white-space: pre-wrap; margin: 1px 0; }
+  #info .empty { color: var(--dim); }
+  .ok { color: var(--ok); } .bad { color: #ff8a8a; }
+  .right { padding: 8px 8px 0 0; }
+  #rscroll { flex: 1; overflow: auto; padding: 0 2px 10px; }
+  #builder.off { pointer-events: none; opacity: .5; }
   #judge textarea { width: 100%; height: 54px; margin-top: 6px; }
-  #req .rp { display: inline-block; width: 49.5%; vertical-align: top; padding: 2px; }
-  #req .rp img { width: 100%; cursor: zoom-in; border-radius: 4px; }
-  #req .rt { margin: 6px 0; }
-  #hand table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  #hand td, #hand th { border-bottom: 1px solid var(--line); padding: 1px 6px; text-align: left; }
-  #hand th { color: var(--dim); font-weight: 600; }
-  #hand tr.off td { color: #ffd479; }
-  #builder { flex: 1; overflow: auto; padding: 10px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin-bottom: 10px; }
   .card .head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
-  .card .head input.name { width: 140px; } .card .head input.goal { flex: 1; min-width: 220px; }
-  .seg { display: inline-flex; gap: 2px; }
+  .card .head input.name { width: 110px; } .card .head input.goal { flex: 1; min-width: 200px; }
+  .card .head .opts button { min-height: 30px; padding: 2px 8px; }
+  .card .head .opts input[type=number] { width: 52px; }
+  .seg { display: inline-flex; gap: 2px; flex-wrap: wrap; }
   .seg button { min-height: 30px; padding: 3px 9px; }
-  .frow { border-top: 1px solid var(--line); padding: 6px 0 4px; }
-  .frow .fname { min-width: 92px; font-weight: 700; }
-  .field { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 4px 18px; padding: 4px 6px;
-    background: var(--panel2); border-radius: 6px; }
-  .field .lbl { min-width: 64px; font-weight: 600; color: #cfe3ff; }
+  .fingers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .frow { border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; background: #181c23; }
+  .frow.on { border-color: #4f8ad6; }
+  .frow .fhead { display: flex; gap: 8px; align-items: baseline; margin-bottom: 2px; }
+  .frow .fname { font-weight: 700; font-size: 14px; }
+  .frow.on .fname { color: #8fc1ff; }
+  .field { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin: 2px 0; padding: 2px 4px;
+    border-radius: 5px; font-size: 12.5px; }
+  .field.on { background: #1f3350; }
+  .field.dim { opacity: .35; }
+  .field .lbl { min-width: 50px; font-weight: 600; color: var(--dim); }
+  .field.on .lbl { color: #8fc1ff; }
+  .field button, .field .seg button { min-height: 24px; padding: 1px 6px; font-size: 12px; }
+  .field input[type=number] { width: 58px; padding: 2px 4px; font-size: 12.5px; }
+  .field .note, .field .delta { font-size: 11.5px; }
+  .field .x { min-height: 22px; padding: 0 6px; margin-left: auto; }
   input[type=number] { width: 74px; flex: none; }
   .note { color: var(--dim); font-size: 13px; }
   .delta { color: #ffe066; font-size: 13px; font-family: var(--mono); }
   .add button { min-height: 28px; padding: 2px 8px; font-size: 13px; }
   .x { min-height: 26px; padding: 0 8px; margin-left: auto; }
-  #preview { max-height: 150px; overflow: auto; }
   .bar { padding: 8px 10px; border-top: 1px solid var(--line); background: #0f1216; }
+  /* the prompt window: click anywhere outside it to close (or Esc) */
+  #pwin { position: fixed; inset: 0; background: rgba(0, 0, 0, .72); z-index: 40; display: flex;
+    align-items: center; justify-content: center; }
+  #pwin .w { width: 97vw; height: 93vh; background: #111419; border: 1px solid #4a5568; border-radius: 10px;
+    padding: 10px 14px; display: flex; flex-direction: column; }
+  #pwin .wh { display: flex; gap: 10px; align-items: baseline; margin-bottom: 6px; font-size: 13px; color: var(--dim); }
+  #pwin .wh b { color: var(--text); font-size: 15px; }
+  #ptext { flex: 1; min-height: 0; overflow: auto; column-gap: 14px; column-rule: 1px solid var(--line);
+    line-height: 1.22; white-space: pre-wrap; word-break: break-word; }
+  #ptext .h { font-weight: 700; color: #cfe3ff; }
+  #ptext .setup { color: #ffe9a8; }
 </style>
 </head>
 <body>
 <header>
-  <span class="title">B · lrd · GUI</span>
-  <span class="task" id="task">…</span>
+  <span class="title">Skydive · XHAND1</span>
+  <span class="task none" id="task">No task yet</span>
   <span class="count" id="count"></span>
-  <span class="chip booting" id="chip">starting</span>
+  <span class="chip booting" id="chip">waiting for task</span>
+  <button id="btn-prompt" title="The full prompt in a window: this task's setup, the page, the method's rules">Prompt</button>
   <button id="btn-estop" class="estop hidden" title="Emergency stop: the hand holds where it is and refuses moves until it is reset on the hand server's page">STOP HAND</button>
-  <button id="btn-halt" class="danger" title="End the whole episode now">End episode</button>
+  <button id="btn-halt" class="danger" title="End the whole episode now" disabled>End episode</button>
 </header>
 <main>
   <section class="left">
-    <div class="cam" id="cam">
-      <div class="camhead"><b>Camera</b><span class="seg" id="cambtns"></span></div>
-      <div class="camimg" id="camimg"><div class="none">No picture yet.</div></div>
-      <div class="camcap" id="camcap"></div>
+    <div class="panel" id="cam">
+      <div class="ph"><b>Camera</b><span class="seg" id="cambtns"></span><span class="camcap" id="camcap"></span></div>
+      <div class="camimg" id="camimg"><div class="none">No picture: no task yet.</div></div>
     </div>
-    <div class="force hidden" id="force">
-      <div class="fhead"><b>Fingertip forces</b><span id="fstat" class="muted"></span>
-        <button id="btn-zero" style="min-height:24px;padding:0 8px;font-size:12px;margin-left:auto"
-          title="Take the current values as zero for the Δ column (this page only; the hand and the controller are not affected)">zero Δ</button></div>
-      <div class="cards" id="fcards"></div>
+    <div class="panel" id="hand">
+      <div class="ph"><b>Hand now</b><span id="fstat" class="muted" style="font-size:11.5px">fz now = fingertip force sensor, live</span>
+        <button id="btn-zero" class="hidden" style="min-height:20px;padding:0 8px;font-size:12px;margin-left:auto"
+          title="Take the current values as zero for Δ (this page only; the hand and the controller are not affected)">zero Δ</button></div>
+      <div id="handtab"></div>
     </div>
-    <div class="tabs" id="ltabs">
-      <button data-pane="p-req" class="on">Request (text + pictures)</button>
-      <button data-pane="p-sys">Prompt (rules)</button>
+    <div class="panel" id="fb">
+      <div class="ph"><b>Last stage</b><span class="muted" style="font-size:12px" id="fbnote">what the stage you sent did</span></div>
+      <div id="info"><div class="empty">Nothing yet: the result of each stage appears here.</div></div>
     </div>
-    <div class="pane" id="p-req"><div id="bootlog" class="mono muted"></div><div id="req"></div></div>
-    <div class="pane hidden" id="p-sys"><pre id="sysprompt"></pre></div>
   </section>
   <section class="right">
-    <div style="padding:10px 10px 0">
-      <div id="banner" class="banner wait">Starting the simulator…</div>
-      <details class="box" id="hand" open><summary><h2 style="display:inline" id="handtitle">Hand now (target = what
-        the controller holds it to; measured = where it is)</h2></summary><div id="handtab"></div></details>
-    </div>
-    <div id="judge" class="box hidden" style="margin:0 10px 8px">
+    <div id="bannerwrap"><div id="banner" class="banner wait">No task yet.</div></div>
+    <div id="judge" class="box hidden" style="margin:0 0 8px">
       <h2>Your judgement of the result (the real hand has no automatic judge)</h2>
       <div class="row"><span class="seg" id="judgebtns"></span><button id="btn-judge" class="primary">Save</button>
         <span id="judgemsg" class="muted"></span></div>
       <textarea id="judgenote" placeholder="what you saw (optional)"></textarea>
     </div>
-    <div id="builder"></div>
+    <div id="rscroll">
+      <div id="builder" class="off"></div>
+    </div>
     <div class="bar">
-      <details><summary class="muted">The JSON this form sends (read-only)</summary><pre id="preview" class="mono"></pre></details>
-      <div class="row" style="margin-top:6px">
-        <button id="btn-check">Check</button>
+      <div class="row">
+        <button id="btn-check" disabled>Check</button>
         <button class="primary" id="btn-send" disabled>Send ▶</button>
         <span id="msg" class="errors"></span>
       </div>
     </div>
   </section>
 </main>
-<script>window.SKYDIVE_API = "https://skydive-relay.yang-ziyi.com"; window.SKYDIVE_VERSION = "918e618c3a";</script>
-<script src="remote.js?v=918e618c3a"></script>
+<div id="pwin" class="hidden"><div class="w">
+  <div class="wh"><b>Prompt</b><span>this task's setup, then how to use this page, then the method's rules · click anywhere outside this window (or press Esc) to close it</span></div>
+  <div id="ptext"></div>
+</div></div>
+<script>window.SKYDIVE_API = "https://skydive-relay.yang-ziyi.com"; window.SKYDIVE_VERSION = "f00b6dec6b";
+window.SKYDIVE_SCHEMA = {"pkg":"lrd_v5","joints_source":"showhand.hardware.joints","fingers":["thumb","index","middle","ring","little"],"fields":{"thumb":["bend","contact","opp","stroke","sweep","tip"],"index":["bend","contact","stroke","sway","sweep","tip"],"middle":["bend","contact","stroke","sweep","tip"],"ring":["bend","contact","stroke","sweep","tip"],"little":["bend","contact","stroke","sweep","tip"]},"slots":{"side":0.0,"index":1.2,"middle":1.35,"ring":1.45,"little":1.55},"swing_range":[0.0,1.57],"sways":["center","spread"],"contacts":["none","touch","press","through"],"parts":["pad","tip","side","back"],"not_allowed":[["press","back"]],"dir_words":["distal","proximal","palmar","dorsal","radial","ulnar","up","down"],"opposite":{"distal":"proximal","proximal":"distal","palmar":"dorsal","dorsal":"palmar","radial":"ulnar","ulnar":"radial","up":"down","down":"up"},"senses":["clockwise","counterclockwise"],"stroke_mm":[2.0,20.0],"stroke_repeat":[1,40],"stroke_back":[0.0,20.0],"stroke_forces":["normal","firm"],"speeds":["slow","normal","fast"],"after":["review","continue"],"max_hold_s":5.0,"events":["contact","release","yield","slide"],"states":["contact","free"],"verdicts":["next","adjust","replan","done","fail"],"max_goal":200};
+window.SKYDIVE_PROMPT = "You control a real robotic hand (XHAND1) through this web page; use only this page. A person at the hand starts and ends tasks and judges the result. You never type JSON: the controls write it, and the method's own check (its rules are below) stops a reply that breaks a rule. One stage per reply: after each stage you review it and send \"adjust\" (the next stage), \"done\" or \"fail\". The rules also describe several stages, \"after\": \"continue\", \"next\" and \"replan\": this page does not offer them (every stage ends in \"after\": \"review\").\ndone_when: this page writes it itself, so leave the rules about writing done_when aside. \"done\" ends the task at once; the person at the hand then judges whether it succeeded.\n\nSTATUS (top): \"waiting for task\", \"starting\", \"hand moving\", \"ended\", \"no connection\": wait, never reload. \"your turn\": reply. \"call N of M\": calls used of the limit. Prompt: this text (click outside it or Esc to close). STOP HAND: emergency stop, only if the hand may damage something. End episode: only if the page is stuck.\n\nLEFT. Camera: \"live\", \"now\", \"before the stage\", \"after the stage\", \"the end\"; click to enlarge. Hand now: \"target\", \"measured\", \"contact\", \"force\" (the fingertip sensor at the method's last measurement), \"fz now\" (the fingertip force sensor, live: the value (0 = nothing), \"\u0394\" = change since \"zero \u0394\", a small map of where on the fingertip (full at 30), \"STALL\" = a stalled joint; its colour: tint from 3, yellow from 10 (the method's contact), orange from 40 (a \"yield\" peak)), \"opp / sway\", \"tip\"; \"\u26a0 far from the target\" = blocked or held back (the form's deltas start from the target). Last stage: \"Stage N name \u00b7 result\", \"You asked\", a table (listed, asked, reached, contact, force, met, more), \"Your last decision\", \"Episode so far\"; when present also \"Ran since your last reply\", \"Remaining plan\", \"Also in this request\".\nRIGHT. The form, then \"Check\", \"Send \u25b6\".\nSETUP OF THIS TASK (first in the Prompt window): which hand, the mount, the camera directions (\"above\" in the rules), REACH. Read it at every task's start.\n\nFORM \u2192 JSON. First call: \"Write the plan\": one stage. Later calls: \"Review\": opens on \"adjust\" (fill in the stage card), or choose \"done\" / \"fail\"; a \"reason\" for each.\n- Stage: \"Stage\" name (\"name\"), goal (\"goal\", one sentence), speed \"slow\" / \"normal\" / \"fast\", hold s (\"hold_s\": \"\u22120.5\" / \"+0.5\").\n- The five fingers, \"thumb\" \"index\" \"middle\" \"ring\" \"little\", each with every field it can take, always shown. Clicking or typing a value puts that field (and the finger) in the stage: its name lights up. \"\u00d7\" takes the field out. A finger with no field lit keeps its target and hold. With \"sweep\" set, the finger's other fields except opp / sway are greyed out.\n- bend (\"bend\"), tip (\"tip\"): \"\u22120.2\" \"\u22120.05\" \"+0.05\" \"+0.2\" or typed (an empty box steps from where the finger is now); \"now X \u0394 \u00b1Y\".\n- opp (\"opp\", thumb): \"side\" \"index\" \"middle\" \"ring\" \"little\", or \"or swing (rad)\" (\"\u22120.05\" \"+0.05\").\n- sway (\"sway\", index): \"center\" \"spread\". sweep (\"sweep\"): \"open\" \"close\".\n- contact (\"contact\"): \"none\" \"touch\" \"press\" \"through\", \"with\" \"pad\" \"tip\" \"side\" \"back\" (= \"touch@tip\").\n- stroke (\"stroke\"): \"slide dir\", \"turn about\", \"apart\" or \"together\"; choosing one opens its options: \"direction (1\u20132)\" from \"distal\" \"proximal\" \"palmar\" \"dorsal\" \"radial\" \"ulnar\" \"up\" \"down\" (\"dir\"); \"surface normal (optional)\" (\"normal\"); \"axis (1\u20132)\" (\"about\") and \"sense, seen from the axis tip\": \"clockwise\" \"counterclockwise\"; \"mm per stroke\" (\"mm\": \"\u22125\" \"\u22121\" \"+1\" \"+5\"), \"repeat\", \"force\" \"normal\" / \"firm\", \"after the last stroke\": \"default\", \"return\" / \"stay\" (\"end\"), \"back N mm\" (\"back\").\n\nHOW TO WORK. At a task's start read SETUP OF THIS TASK, the task and Hand now, and look at the camera. Each turn: compare \"before the stage\" / \"after the stage\", read Last stage, set the stage's fields (or \"done\" / \"fail\"), \"Check\", fix, \"Send \u25b6\". When \"ended\", stay and wait for the next task.\n\n=== THE METHOD'S RULES (lrd_v5, word for word what the API models get) ===\nDIRECTIONS from palm centre in mm. Distal points toward extended fingers, proximal toward wrist, palmar out of the palm, dorsal behind it, radial toward thumb, ulnar toward little finger. Up/down follow gravity. Camera directions above show image projections.\n\nCHANNELS\nList only changed fingers and fields. Fingers are thumb, index, middle, ring, little. Others keep their targets and holds.\n- bend 0..1 opens to curls. Normally both flexion joints move together. Optional tip 0..1 independently straightens to curls the last joint. A new bend without tip restores coupling. A set tip restricts sliding.\n- Thumb opp is a slot or swing in rad [0.00,1.57] (side 0.00, index 1.20, middle 1.35, ring 1.45, little 1.55). Side lies in the palm's plane. Higher slots stand palmar of the palm. Opposing pads meet only in front of the palm, with both well bent. To turn freely it is opened first (to bend 0.2, fully if it touches or is held), then turned and bent. A continuing contact can slide during a turn.\n- Index sway is \"center\" | \"spread\". Spread leans toward the thumb. Fingers open, turn laterally, then close. Thumb closes last.\n\nCONTACT\nThe controller combines pressure and joint feedback. Pressure is a force sensor on each fingertip: a finger is in contact when its fingertip feels a force, or when its joints are held back (also on a part the sensor does not cover: side, back, nearer the base). A joint held back beyond free error carries load in rad. \"force\" / \"peak_force\" are the fingertip sensor in its own units (now / most in the stage; 0 = nothing on the fingertip). Transient contact can go undetected.\n- none (default without stroke) guards position moves. An obstruction causes backoff and one repeat after other fingers move (the thumb opened fully first).\n- touch / press seek and maintain light / firm contact. Bend is an initial destination. Leave \"bend\" out to close until contact. Opening or turning while touching can carry a contact along.\n- through pushes until resistance gives way, inside the hand's limits (at most 0.25 rad ahead). On an opening or purely lateral move the move itself is the push. A yield means joints suddenly advance under load, or the fingertip force suddenly falls (by 30% or more from a peak of at least 40) while it still touches.\n- Optional suffix \"@tip\", \"@side\" or \"@back\" marks the intended part. Back needs bend and allows touch or through. Locations inferred from joints are uncertain.\n- Use \"sweep\":\"open\" (outward) or \"close\" (inward) for full arc impact with one free finger. Includes guarded preparation. Set stage speed, and sway or opp for alignment if available. Omit other fields. For a miss check the lateral plane in both images before changing the motion. A brief impact can leave no contact event.\n\nSTROKE for sustained sliding. First establish contact, automatically within this stage if needed. Touch glides lightly, press (default) maintains traction.\n- \"<finger>\": {\"stroke\": {\"dir\": \"<direction>\", \"mm\": <2..20>, \"repeat\": <1..40>, \"force\": \"normal\" | \"firm\", \"end\": \"stay\" | \"return\"}}\n- Inside \"stroke\", \"end\" and \"back\" are optional and mutually exclusive.\n- Or replace dir by \"about\":\"<axis direction>\", \"sense\":\"clockwise\" | \"counterclockwise\" for travel around an axis as seen from its positive end. Local tangents and pressure follow the surface. Continuing the same turn from stay first restores travel.\n- Direction uses one or two hand directions joined by +. Only the component along the surface counts. For dir, optional \"normal\":\"<direction into surface>\" overrides the initial estimate. For relative motion use \"dir\":\"apart\" or \"together\" (default touch and stay). Two free fingers with matching \"apart\" strokes and a common normal automatically prepare their spacing, touch and move in one stage. Omit all pose fields for this. Explicit poses override preparation.\n- Defaults are 10 mm per stroke, once, normal. Firm permits more load. Estimated limits for the thumb on this hand: normal 0.13-0.19 N\u00b7m, firm 0.19-0.19 N\u00b7m, depending on the joint. Each repetition lifts clear, returns and presses again. Returning restores initial reach. \"end\":\"stay\" leaves contact at the last endpoint. Alternatively \"back\": <2..20> sets the return distance and also ends at the endpoint. Remaining contacts hold throughout.\n\nPLAN {\"stages\":[stage,...],\"done_when\":[condition,...]}\nStage {\"name\":\"...\",\"goal\":\"...\",\"fingers\":{\"<finger>\":{...}},\"speed\":\"slow\" | \"normal\" | \"fast\",\"after\":\"review\" | \"continue\",\"hold_s\":<0..5>}\nSpeed limits by stage are slow 0.3, normal 0.8, fast 2 rad/s, slides slow 15 mm/s, normal 30 mm/s, fast 45 mm/s. Defaults normal, review, zero dwell. Continue automatically executes the next stage if met. Review supplies new images.\nConditions use {\"finger\":\"<finger>\",\"event\":\"contact\" | \"release\" | \"slide\" | \"yield\"} since registration, or {\"finger\":\"<finger>\",\"state\":\"contact\" | \"free\"} at completion. Supply at least one. New done_when resets event history. Slide means at least 4 mm of loaded pad motion.\n\nREVIEW\nCompare the current images with earlier ones. Distinguish actual progress from slip or reversal. Judge completion by the requested visible result. Check boundaries for any remaining gap or overlap. Avoid reversing progress. VERIFIED ends execution. The gate checks the conditions and ongoing holds after 0.5 s, and the controller does not measure any object.\n- met covers hand expectations. unmet or anomaly may include useful partial travel. Check what moved before changing course. moved_mm is the pad's travel. Contact distance includes estimated partial intervals. Reacquisition counts are local corrections. slide_room lists reachable directions before joint limits.\n- From the joint angles, \"pose\" includes where the pad \"faces\", which part reaches \"lowest\" and how low its surface is, to within about 5 mm. \n- \"down\" gives gravity, \"shape\" deviations from the usual curl, \"near\" neighbouring digits, \"range_left\" available bend, \"held\" resisting joints, \"stopped_at\" the motion limit. top_speed refers to the pad. Auto lists local corrections. Use observations to change an ineffective motion instead of repeating it unchanged.\n=== END OF THE METHOD'S RULES ===\n\n(rules taken from lrd_v5/runs/real/20261216_200707_s6_opus-5-5-medium/log.jsonl)\n";</script>
+<script src="remote.js?v=f00b6dec6b"></script>
 </body>
 </html>
