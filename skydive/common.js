@@ -81,7 +81,7 @@ function pollState(render) {
     if (!st.phase) { setTimeout(tick, 2000); return; }      // the board did not answer (a network blip): ask again
     const sig = JSON.stringify([st.phase, st.pending, st.live && st.live.length, st.log_tail, st.error]);
     if (sig !== last) { last = sig; render(st, true); } else { render(st, false); }
-    setTimeout(tick, st.phase === "ended" ? 5000 : 800);
+    setTimeout(tick, st.phase === "ended" ? 5000 : REMOTE ? 1500 : 800);   // through the relay: fewer requests
   }
   tick();
 }

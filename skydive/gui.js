@@ -334,12 +334,12 @@ const LIVE = {label: "live", url: "/api/real/camera.mjpg", live: true};
 
 function withLive(list) { return REAL.on ? [LIVE, ...list] : list; }
 
-// The Skydive page reaches the board through a tunnel: rather than hold the camera.mjpg stream open through it, the
-// live picture is camera.jpg asked again as soon as the last one arrived (about 6 a second). It stops when the
-// picture leaves the page.
+// The Skydive page reaches the board through the relay, which cannot carry the camera.mjpg stream: the live picture
+// is camera.jpg asked again shortly after the last one arrived (about one a second). It stops when the picture
+// leaves the page.
 function livePoll(img) {
   const next = () => { if (img.isConnected) img.src = media("/api/real/camera.jpg?t=" + Date.now()); };
-  img.onload = () => setTimeout(next, 150);
+  img.onload = () => setTimeout(next, 700);
   img.onerror = () => setTimeout(next, 1000);
   next();
 }
@@ -389,7 +389,7 @@ function renderForces(j) {
 async function pollForces() {
   while (REAL.on) {
     try { renderForces(await api("/api/real/hand")); } catch (e) { $("fstat").textContent = "hand: " + e; }
-    await new Promise(r => setTimeout(r, 300));
+    await new Promise(r => setTimeout(r, REMOTE ? 1500 : 300));
   }
 }
 

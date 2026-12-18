@@ -1,7 +1,8 @@
 // The Skydive page at https://yang-ziyi.com/skydive/ (tools/export_page.py builds it from gui.html). It has no task
 // picker: it waits for the episode the operator starts on the hand computer, then runs the board's own page B scripts
-// (common.js, gui_model.js, gui.js) against the board's public door (server.py --public-port, through a Cloudflare
-// Tunnel). When the operator starts the next episode, the page reloads into it.
+// (common.js, gui_model.js, gui.js) against the board's public door (server.py --public-port), whose requests go
+// through the relay (lrd/skydive_v0/relay/) and board/relay_client.py on the hand computer. When the operator
+// starts the next episode, the page reloads into it.
 //
 // Link: https://yang-ziyi.com/skydive/#key=<public key>[&api=<board URL>]. The key is kept in this browser
 // (localStorage) and taken out of the address bar; #api= (kept too) points the page at another board, for tests.
@@ -81,8 +82,8 @@
       r = await fetch(base + "/api/current", {headers: {"X-Board-Key": key}, credentials: "omit", cache: "no-store"});
       j = await r.json();
     } catch (e) {
-      if (shown === null) show("Not connected", "The hand computer does not answer (its board or its tunnel is " +
-        "not running). This page keeps trying.", base);
+      if (shown === null) show("Not connected", "The relay does not answer. This page keeps trying.", base);
+      else offline();
       return setTimeout(tick, 3000);
     }
     if (r.status === 403) {               // a wrong key: stop asking (each wrong try counts towards a lockout)
@@ -94,7 +95,8 @@
       return setTimeout(tick, 60000);
     }
     if (!r.ok) {
-      if (shown === null) show("Not connected", "The hand computer answered: " + (j.error || r.status), base);
+      if (shown === null) show("Not connected", (j.error || "HTTP " + r.status) + ". This page keeps trying.", base);
+      else offline();
       return setTimeout(tick, 3000);
     }
     if (shown !== null && j.id !== shown) return location.reload();       // a new episode: start clean
@@ -102,7 +104,13 @@
       if (j.id && j.phase !== "ended") await enter(j);
       else show(WAITING[0], WAITING[1], j.id ? `last episode: ${j.id} (ended)` : "");
     }
-    setTimeout(tick, 2000);
+    setTimeout(tick, 3000);
+  }
+
+  // the episode page stays up when the connection drops (the next answer brings it back); its status chip says so
+  function offline() {
+    const chip = document.getElementById("chip");
+    if (chip) { chip.className = "chip booting"; chip.textContent = "no connection"; }
   }
 
   if (!key) show("Not connected", "This page needs its link with the key (it ends in #key=…). " +
