@@ -248,6 +248,11 @@ defaults:
       path: "skydive_v1"
     values:
       sitemap: false
+  # skydive_v2/: the Skydive v2 page (Skydive writes the reply itself), written by Show-Hand lrd/skydive_v2/tools/export_page.py; not in the sitemap
+  - scope:
+      path: "skydive_v2"
+    values:
+      sitemap: false
   # _posts
   - scope:
       path: ""

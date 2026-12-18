@@ -1,0 +1,61 @@
+/* skydive_v2: laid out for Chrome on a 14-inch MacBook Pro (about 1512 x 860 CSS px), like skydive_v0 and v1 */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0f141b; color: #e5e7eb; font: 14px/1.35 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+body { display: flex; flex-direction: column; }
+.hidden { display: none !important; }
+.muted { color: #94a3b8; font-weight: normal; }
+button { font: inherit; color: #e5e7eb; background: #243041; border: 1px solid #334155; border-radius: 6px; padding: 3px 12px; cursor: pointer; }
+button:hover:not(:disabled) { background: #2d3b50; }
+button:disabled { opacity: 0.35; cursor: default; }
+button.on { background: #2563eb; border-color: #3b82f6; color: #fff; }
+button.primary { background: #16a34a; border-color: #22c55e; color: #fff; font-weight: 600; }
+button.primary:hover:not(:disabled) { background: #15803d; }
+.mono { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+/* the task sentence wraps: it is always shown whole */
+.bar { flex: none; display: flex; align-items: flex-start; gap: 14px; padding: 8px 14px; border-bottom: 1px solid #1f2937; }
+.title { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.task { flex: 1; color: #e2e8f0; font-size: 14.5px; }
+.chip { padding: 3px 12px; border-radius: 999px; font-size: 13.5px; white-space: nowrap; background: #243041; }
+.chip.turn { background: #14532d; color: #bbf7d0; font-weight: 600; }
+.chip.wait { background: #3b2f12; color: #fcd34d; }
+.chip.over { background: #3f1d1d; color: #fecaca; }
+
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 600px minmax(0, 1fr) 480px; gap: 8px; padding: 8px; }
+.card { background: #161d27; border: 1px solid #243041; border-radius: 8px; min-height: 0; }
+.head { font-weight: 600; padding: 5px 10px; border-bottom: 1px solid #243041; }
+
+.left { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.pics { flex: none; }
+.camwrap { position: relative; margin: 6px 8px 8px; aspect-ratio: 16 / 9; background: #0b1016; border-radius: 4px; cursor: zoom-in; }
+.camwrap img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
+.camnone { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #64748b; }
+
+.viewport { position: relative; overflow: hidden; flex: 1; }
+.viewport canvas { display: block; }
+.views { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; z-index: 5; }
+.cap3d { position: absolute; bottom: 6px; left: 8px; right: 8px; font-size: 12.5px; color: #94a3b8; z-index: 5; pointer-events: none; }
+#labels { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.axlabel { position: absolute; z-index: 1; transform: translate(-50%, -50%); font-size: 12px; font-weight: 600; padding: 0 4px; border-radius: 4px; background: #0b1016a0; white-space: nowrap; }
+
+.msg { display: flex; flex-direction: column; }
+.msg pre { flex: 1; margin: 0; padding: 8px 10px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: #e2e8f0; }
+.msg pre b { color: #fde68a; }
+
+.right { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.prompt { flex: 1 1 46%; display: flex; flex-direction: column; }
+.pagenote { padding: 5px 10px; font-size: 12.5px; color: #cbd5e1; background: #1c2531; border-bottom: 1px solid #243041; }
+.prompt pre { flex: 1; margin: 0; padding: 6px 10px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: #cbd5e1; }
+.reply { flex: 1 1 54%; display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; }
+.reply textarea { flex: 1; min-height: 120px; margin: 0 8px; resize: none; padding: 6px 8px; border-radius: 6px; border: 1px solid #334155; background: #0b1016; color: #f1f5f9; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.reply textarea:disabled { color: #94a3b8; }
+.crow { display: flex; align-items: center; gap: 8px; padding: 0 8px; }
+.checkout { flex: none; max-height: 140px; overflow: auto; margin: 0 8px; padding: 5px 8px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.checkout:empty { display: none; }
+.checkout.ok { background: #0f2a1a; color: #bbf7d0; border: 1px solid #166534; }
+.checkout.bad { background: #2a1212; color: #fecaca; border: 1px solid #7f1d1d; }
+.checkout.info { background: #1c2531; color: #cbd5e1; border: 1px solid #334155; }
+
+.zoom { position: fixed; inset: 0; z-index: 50; background: #000d; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: zoom-out; }
+.zoom img { max-width: 96vw; max-height: 88vh; }
+.zoom div { color: #fde68a; font-weight: 600; margin-top: 6px; }
