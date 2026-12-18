@@ -1,35 +1,79 @@
-You control a robotic right hand (XHAND1) through this page. Only the fingers move. Each turn: look at the camera picture and the last step's result, set the next step on the hand model, then press "Execute next step". Change only what the step needs; a finger you do not change keeps what it is doing, a contact included.
+You control a robotic right hand (XHAND1) through this page. Only the fingers move; the wrist is fixed. Each time it is your turn you set ONE step on the 3D hand and press "Execute next step"; the hand runs it and the page shows what happened. Repeat until the task is done, then press End episode.
 [Setup: where the hand and the camera are, written for each run]
 
-THE PAGE
-- Camera (top left): the live picture; click it to enlarge. Last step's result (below it): what the controller did and measured.
-- Hand model (middle): grey = the hand now, blue = the next step. The labels at the fingertips show what you set. Drag empty space to turn the view, wheel on empty space to zoom, or use the view buttons.
-- Right of the model: Contact and Part per finger, then a stroke block for the thumb and one for the index. Undo, Clear (back to the hand now), Execute next step.
+1. ONE TURN
+1) Wait until the status (top bar) says "your turn". 2) Look at the camera and the last step's result. 3) Change only what this step needs: a finger you do not change keeps what it is doing, its contact included. 4) Read the line above Execute: "This step changes: …"; fix anything it calls "Not ready". 5) Press Execute next step. The status turns "hand moving"; wait for "your turn" again.
+- A step that did not work: change it, do not repeat it unchanged. There is no "done" button: when the camera shows the task complete, or it cannot be done, press End episode.
 
-POSE: drag the blue fingers (values 0 to 1, in steps of 0.05)
-- bend, 0 open to 1 curled: drag the middle part of a finger the way it curls. Both joints move together.
-- tip, the last joint alone, 0 straight to 1 curled: drag the fingertip part. Double-click the fingertip part and it follows the bend again. A set tip restricts sliding.
-- Thumb opp, 5 slots (side, index, middle, ring, little): drag the thumb's base, or its middle part sideways; it stops at the slot nearest to where you drag. Side lies in the palm's plane; higher slots stand in front of the palm. Opposing pads meet only in front of the palm, with both fingers well bent. To turn, the thumb opens first, then turns and bends.
-- Index sway, center or spread (leans toward the thumb): drag the index's middle part sideways.
-- The wheel over a finger part changes it by one step. The part under the mouse turns yellow: that is what a drag changes. If a drag goes the wrong way, turn the view.
+2. EVERY BUTTON, BY PLACE
+Button looks: blue = chosen. A Contact or Part button with a yellow ring = a change this step makes. Faded = not usable now (the reasons are given below). A finger you changed gets a blue bar at the left of its row.
+
+Top bar (left to right): the task; "step N of M" (steps used of this episode's limit; each Execute uses one; after M the episode ends); the status, which is not a button:
+  "waiting for task" (nothing to do yet) · "starting" (wait) · "your turn" (set a step) · "hand moving" (wait for the result) · "ended" (stay on this page; the next task appears by itself) · "no connection" (wait; the page keeps trying) · "HAND STOPPED" (emergency stop, see STOP HAND).
+- End episode: ends the whole episode now, after you confirm in the dialog. It cannot be continued. Use it when the task is done or cannot be done. Faded when no episode is running (none yet, or it has already ended).
+- STOP HAND: emergency only (damage, a falling object). The hand freezes and refuses every move until the operator resets it on the hand computer; the episode cannot go on. Stay on this page: the next episode appears by itself.
+
+Camera (top left). The buttons pick the picture:
+- live: the camera now, about one picture a second.
+- now: the picture taken for this call (the first call).
+- before the step / after the step: the pictures taken just before and just after the last step. Compare them to see what the step did.
+- the end: the last picture of an episode that has ended.
+- Click the picture itself to enlarge it; click again to make it small.
+
+3D hand (middle). Grey = the hand as measured now (the fingertip dots light up with pressure). Blue = the next step; a finger you change turns darker blue and gets a label. The fingertip colour shows the contact you SET (green touch, orange press, red through), not what happened. The model is always a right hand.
+- Oblique (default), Palm, Back, Side: show the model from that side. They are not the camera's view. Drag empty space to turn the view freely; the wheel on empty space zooms.
+- The model itself is a control (see 3): drag a finger part, turn the wheel over it, double-click a fingertip.
+
+Finger table (right, one row per finger: thumb, index, middle, ring, little):
+- Contact none: the finger goes to its pose and must not touch anything new; if something is in the way it backs off and tries once more after the other fingers have moved. Faded while that finger has a stroke.
+- Contact touch / press: the finger closes from where it is until it touches, then holds lightly (touch) or firmly (press). Until it touches, its bend is locked (label "→ closes until it touches"); if it meets nothing it goes back. If the same step changes the thumb's opp or the index's sway, the fingertip first moves sideways, then closes. Once it touches you can bend, open or turn it and it keeps the contact. A finger that was asked to touch / press but touches nothing shows "none" again: press touch / press again to retry. press is faded while Part is back.
+- Contact through: the finger closes until it touches, then pushes until the thing gives way, within the hand's limits (its joints at most 0.25 rad ahead). A bend, opp or sway you set with it is reached first and changes the approach. On an opening or sideways move, that move itself is the push. It gives way (a yield) when the joints suddenly advance, or the fingertip force suddenly falls. Faded while that finger has a stroke.
+- Part pad / tip / side / back: which part of the finger should make the contact. pad is the default. back meets things as the finger opens: give the finger a bend; back takes touch or through. All Part buttons are faded while Contact is none; back is faded with press. Where a contact is, when only the joints feel it, is uncertain.
+- The controller feels contact by the fingertip force sensor and by joints that are held back. A brief contact can go unnoticed.
+
+Stroke blocks (right; "thumb stroke" and "index stroke": only these two fingers can stroke). A stroke = the finger first touches (by itself if needed), then its pad slides along the surface by "mm", lifts, goes back and presses again, "repeat" times. Other contacts hold throughout. A pose you drag for a stroking finger is where the stroke starts.
+- off: no stroke (the default). Pressing off after another way puts back the contact the finger had before.
+- slide: the pad slides in the direction you pick (1 or 2 words).
+- turn: the pad travels round an axis, e.g. to roll a cylinder: pick 1 word for the axis, and clockwise / counterclockwise.
+- apart / together: two pads move away from / toward each other along the surface (give the other finger the same way). It sets end to "stay at the end".
+  Picking slide, turn, apart or together sets the finger's Contact to press (touch for apart / together) if it was none or through.
+- direction (8 buttons, 2 rows: distal, proximal, palmar, dorsal / radial, ulnar, up, down): where the pad slides (slide: up to 2 words, never 2 opposite ones). For turn the row is called "axis": the 1 word the turning axis points along. Press a chosen word again to remove it. Faded with off, apart or together. Only the part along the surface counts.
+- clockwise / counterclockwise (row "turn"): the sense of a turn, as seen from the axis's tip looking back (the axis pointing at you). Only for turn.
+- mm 5 / 10 / 15 / 20: how far the PAD travels per stroke along the surface. It is not an angle.
+- force normal / firm: firm allows more load (on this hand's thumb only a little more). Used for the slide's push.
+- repeat 1 / 2 / 4 / 6 / 8 / 10 / 20 / 40: how many strokes. If two strokes in a row move the pad less than 1 mm, the rest are skipped.
+- end "return to start" (the default): after the last stroke too it lifts, goes back and ends pressing where the strokes began. "stay at the end": it ends pressing where the last stroke ended; a next slide starts from there, and a next turn about the same axis and sense first goes back to make room.
+  mm, force, repeat and end are faded while the way is off.
+
+Bottom right:
+- Undo: takes back your last change (a drag, a wheel step or a button).
+- Clear: drops all your changes: the blue hand goes back to what the controller holds now.
+- Execute next step: sends the step to the hand. It uses one step of M. Faded unless it is "your turn", the step changes something, and nothing is "Not ready" (e.g. a slide or turn with no direction picked).
+
+3. THE POSE: drag the blue hand (values 0 to 1, in steps of 0.05)
+- The part under the mouse turns yellow and a hint says what a drag changes. If a drag goes the wrong way, turn the view.
+- bend (0 open, 1 curled): drag a finger's middle part the way it curls. Both joints move together.
+- tip (the last joint alone, 0 straight, 1 curled): drag the fingertip part. Double-click it to make it follow the bend again. A set tip restricts sliding.
+- Thumb opp: drag the thumb's base, or its middle part sideways. It stops at the nearest of 5 slots: side (in the palm's plane), index, middle, ring, little (in front of the palm). The label can show an angle between slots, e.g. "opp 0.45 rad"; the wheel on the base goes to the next slot. Opposing pads meet only in front of the palm, with both fingers well bent. To turn, the thumb opens first, then turns and bends.
+- Index sway: drag the index's middle part sideways: center, or spread (leans toward the thumb).
+- The wheel over a part changes it by one step (0.05, or the next slot).
 - In a step, fingers open, turn sideways, then close; the thumb closes last.
 
-CONTACT, per finger
-- none: the finger moves to its pose and must not touch anything new. If something is in the way it backs off and tries once more after the other fingers have moved.
-- touch / press: the finger closes from where it is until it touches, then holds lightly / firmly. Not yet touching, it needs no bend (its bend is locked); if it meets nothing it goes back. Already touching, you can bend, open or turn it to move on with its contact; the contact can be carried along.
-- through: it pushes until the thing gives way, within the hand's limits. On an opening or sideways move, that move itself is the push. A yield means the joints suddenly advance under load.
-- Part: pad (default), tip, side or back. The back meets things as the finger opens: give it a bend; back takes touch or through. Where a contact is when only the joints sense it is uncertain.
-- The controller feels contact through the fingertip pressure and the joints. A brief contact can go unnoticed.
+4. TURNING SOMETHING ROUND (stroke turn)
+- Axis: the hand direction the object's axis points along (see 6), e.g. a cylinder's long axis.
+- The pad must press the curved side, not the flat end: if the axis lies along the pad's push there is nothing to turn along, and the result says so.
+- Without slip an object of radius r turns mm / r radians per stroke. A quarter turn needs about 1.6 × r of pad travel in total (r = 15 mm: about 24 mm, e.g. repeat 3 × 10 mm). Short strokes, repeated, stay on a curved surface better than one long one.
 
-STROKE (thumb, index): sliding, repeated, in one step
-- The finger first touches (by itself if needed), then its pad slides along the surface, lifts, goes back and presses again, Repeat times. Touch glides lightly, press keeps traction. Other contacts hold throughout.
-- Way (off = no stroke): slide = in one or two directions you pick; turn = along the rim of something that turns about an axis (pick the axis direction, and clockwise or counterclockwise as seen from the axis's end); apart / together = away from / toward the other touching fingers (two fingers both on apart move apart together; touch and stay at the end by default).
-- Directions: distal = toward the extended fingertips, proximal = toward the wrist, palmar = out of the palm, dorsal = behind it, radial = toward the thumb, ulnar = toward the little finger, up / down = gravity. Only the part along the surface counts.
-- mm per stroke (10), repeat (1), force normal or firm (firm allows more load), end: return to start, or stay at the end (keeps the contact there).
-- A pose you drag for a stroking finger is where it starts; otherwise it starts from where it is.
+5. THE RESULT (left, under the camera)
+- Heading: "step k: met / unmet / anomaly (seconds)". "You asked:" repeats your step. At the first call it shows the hand at takeover and gravity ("down").
+- One line per finger: in the step or not · asked (the bend it was sent to, or "until contact") · now (the measured bend; reached / not reached) · contact (measured: free, touch, press, held …) · force (fingertip sensor; 0 = nothing on the fingertip) · met ✓ / ✗.
+- Lines under a finger: expect = the contact you asked for; stopped_at = what stopped it (contact, held back, nothing met); pose = where the pad faces and which part is lowest (to about 5 mm); held = joints that resist; range_left = bend still available; events, auto = what the controller noticed or corrected.
+- Asked versus got: expect is what you asked, contact is what was measured. expect press with contact free and stopped_at "nothing met" means the finger touched nothing.
+- stroke: for each stroke, moved_mm (how far the pad moved the asked way) and its contact: "held" (kept the contact) · "lost after N mm" (slid off or lost it) · "held back along the stroke … did not slip" (the object stopped moving) · "reached the finger's range" (the finger can go no further). The summary gives the pad travel in contact.
+- The controller does not measure the object. Pad travel is not object motion: judge rotation and progress only in the camera, comparing "before the step" and "after the step" (a mark on the object helps). The pad travelled but the object did not move: the pad slipped.
+- Tell real progress from slip or reversal, and do not undo progress. An unmet move can still have moved partway: check what moved before changing course.
 
-THE RESULT
-- Compare the picture with the earlier ones. Tell real progress from slip or reversal; do not undo progress.
-- Per finger: met, unmet or anomaly. An unmet move can still have moved partway: check what moved before changing course. moved_mm is how far the pad travelled.
-- pose: where each pad faces and which part is lowest (to about 5 mm); held: joints that resist; stopped_at: the motion's limit; range_left: bend still available.
-- If a motion did not work, change it rather than repeating it unchanged.
+6. DIRECTIONS (hand words)
+- distal = toward the extended fingertips, proximal = toward the wrist, palmar = out of the palm, dorsal = behind it, radial = toward the thumb, ulnar = toward the little finger; up / down = gravity.
+- On the 3D hand: the straight fingers point distal, the fingers curl toward palmar, the thumb is on the radial side.
+- In the camera: the SETUP above says where each hand direction points in the picture ("In the camera picture the hand's directions: …") and which one is up. Use it to name in hand words what you see.

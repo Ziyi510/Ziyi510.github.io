@@ -1,6 +1,7 @@
 // skydive_v1 prototype: lrd's channels (bend / tip / opp / sway per finger) -> the 12 XHAND1 joint angles, the same
-// forward mapping as lrd_v5/channels.py (ChannelMap.finger_targets, tip_angle, interp), so the blue target hand on the
-// page is what the controller would command; and the step (lrd_v5 stage) the page would send, only what changed.
+// forward mapping as the controller's channels.py (lrd_v5_12_16b, the same as lrd_v5's: ChannelMap.finger_targets,
+// tip_angle, interp), so the blue target hand on the page is what the controller would command; and the step (a stage
+// of its protocol) the page would send, only what changed.
 // UMD: the page loads it as a script, node (tests/test_prototype.py) requires it.
 (function (root) {
   "use strict";
@@ -30,7 +31,7 @@
     return keys[keys.length - 1].slice(1);
   };
 
-  // cfg: lrd_v5/channels.json; joints: [{id, min, max}] (the joint table the runner uses)
+  // cfg: lrd_v5_12_16b/channels.json; joints: [{id, min, max}] (the joint table the runner uses)
   C.makeMap = (cfg, joints) => {
     const M = {cfg, joints};
     const lo = (j) => joints[j].min, hi = (j) => joints[j].max;
@@ -91,7 +92,7 @@
   };
 
   // ----------------------------------------------------------------- the step --
-  C.FORCES = ["none", "touch", "press", "through"];          // lrd_v5 protocol CONTACTS
+  C.FORCES = ["none", "touch", "press", "through"];          // protocol CONTACTS (lrd_v5_12_16b, as lrd_v5)
   C.PARTS = ["pad", "tip", "side", "back"];                   // PARTS; press@back is not allowed
   C.DIR_WORDS = ["distal", "proximal", "palmar", "dorsal", "radial", "ulnar", "up", "down"];
   C.OPPOSITE = {distal: "proximal", proximal: "distal", palmar: "dorsal", dorsal: "palmar", radial: "ulnar",
@@ -115,13 +116,14 @@
   C.contactWord = (x) => (x.force === "none" ? "none" : x.part === "pad" ? x.force : `${x.force}@${x.part}`);
   const holds = (x) => x.force === "touch" || x.force === "press";
   // A touch / press finger that is not holding a contact yet takes no bend: it closes from where it is until it touches
-  // (lrd_v5_12_17; @back meets things as the finger opens and needs one). `now` = what the last step asked of it; on
+  // (lrd_v5_12_16b: 'A finger given only "contact" closes from its current pose'; @back meets things as the finger
+  // opens and needs one). `now` = what the last step asked of it; on
   // the hand, now.touching is the contact the controller measured, and it decides.
   const touching = (now) => (typeof now.touching === "boolean" ? now.touching : holds(now));
   C.bendLocked = (now, want) => want.mode === "pose" && holds(want) && want.part !== "back" && !touching(now);
 
   // ------------------------------------------------- the hand, as the controller reports it --
-  // lrd_v5's THE HAND NOW (takeover) and RESULT (after a step) give, per finger: bend (measured), asked (the bend it
+  // The controller's THE HAND NOW (takeover) and RESULT (after a step) give, per finger: bend (measured), asked (the bend it
   // holds, or "until contact"), opp / sway in words, tip {asked, measured} when a tip is set, expect (the contact it
   // was asked for) and contact (measured: free, touch, press, held ...). The page's state of a finger is what the
   // controller holds; fingers a RESULT sums up in one line (not listed, free, nothing happened) keep what they had.
@@ -189,7 +191,7 @@
   C.strokeProblem = (f, k) => ((k.how === "dir" || k.how === "about") && !k.words.length
     ? `${f} stroke: pick a ${k.how === "dir" ? "direction" : "turning axis"}` : null);
 
-  // What one finger's entry in the step says, going from `now` (what the controller holds) to `want`. lrd_v5
+  // What one finger's entry in the step says, going from `now` (what the controller holds) to `want`. The
   // protocol: a channel value stays until a step changes it; a bend without tip restores the coupling (so a set tip
   // goes with every new bend); a listed finger without "contact" expects none; an unlisted finger keeps what it does.
   C.fingerChange = (f, now, want) => {
@@ -219,7 +221,7 @@
     return {name: opt.name || "step", fingers, speed: opt.speed || "normal", hold_s: opt.hold_s || 0};
   };
   // The reply to the controller's call on the website (link.js): one step per call. The first call ("plan") gets a plan
-  // of that one stage and a done_when the page writes itself (lrd_v5 needs one; on the real hand the board runs the
+  // of that one stage and a done_when the page writes itself (the protocol needs one; on the real hand the board runs the
   // runner with gate.max_rejections=1, as for skydive_v0's page); every later call ("verdict") gets "adjust" + the step.
   C.DONE_WHEN = [{finger: "thumb", event: "contact"}];
   C.REASON = "the next step (Skydive v1 page: one step per call)";

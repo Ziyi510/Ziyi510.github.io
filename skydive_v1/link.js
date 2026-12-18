@@ -7,7 +7,7 @@
 // - The key comes with the link (#key=..., key.js keeps it in this browser under the same name as skydive_v0's page,
 //   so a Chrome that has opened either page once opens both).
 // - One step per call (README). The first call is answered with a plan of one stage (the step) and a done_when the
-//   page writes itself (lrd_v5 needs one; on the real hand the board runs the runner with --set gate.max_rejections=1);
+//   page writes itself (the protocol needs one; on the real hand the board runs the runner with --set gate.max_rejections=1);
 //   every later call with "adjust" and the step. No done, next, replan or continue: the episode ends when the calls
 //   run out, with End episode, or by the operator.
 // - Grey model: the hand's measured joints and fingertip taxels (/api/real/hand, every 1.5 s during an episode).
@@ -154,7 +154,7 @@ export function connect(app) {
     $("task").textContent = "Task: " + (sec.task || "");
     $("task").title = sec.task || "";
     $("count").textContent = r.call_limit ? `step ${r.call} of ${r.call_limit}` : `step ${r.call}`;
-    // this run's setup: lrd_v5's head without its first line (the API model's instructions: one JSON object, the fewest
+    // this run's setup: the system prompt's head (lrd_v5_12_16b, as lrd_v5) without its first line (the API model's instructions: one JSON object, the fewest
     // stages ...), and REACH; the hand's side goes into the prompt's first line
     const head = String(sys.head || ""), side = (head.match(/robotic (left|right) hand/) || [])[1] || null;
     const setup = head.split("\n").filter((l, i) => !(i === 0 && /\bJSON\b/.test(l))).join("\n").trim();

@@ -1,5 +1,5 @@
 {
- "_comment": "made by lrd/skydive_v1/tools/export_config.py; do not edit by hand; channels with lrd_v5/hardware/channels_real.json merged (the real hand)",
+ "_comment": "made by lrd/skydive_v1/tools/export_config.py; do not edit by hand; channels with lrd_v5_12_16b/hardware/channels_real.json merged (the real hand)",
  "geometry": {
   "_comment": "3D model for the view_hand console. Joint positions, orientations and axes are copied from the RobotEra XHAND1 right-hand URDF (xhand_right.urdf, obtained from github.com/MandiZhao/dexmachina, MIT licence), converted from m to mm. Link shapes are simplified capsules sized from the URDF meshes. Frame = URDF base link: origin at the wrist, fingers along -z, palm (pad) side +y, thumb side +x. 'sign' maps the SDK reading onto the URDF axis: joint 3 is -1 because on this hand a positive reading moves the index finger away from the middle finger (checked by hand on 2026-12-10), while the URDF axis turns it towards the middle finger.",
   "source": "RobotEra XHAND1 URDF (xhand_right.urdf)",
