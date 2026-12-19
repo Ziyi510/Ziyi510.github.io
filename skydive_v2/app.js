@@ -1,21 +1,19 @@
 // skydive_v2: the page Skydive answers the controller on. It shows what an API model gets in each call (the system
-// prompt and the message's text), the live camera in place of the call's pictures (runda 2026-12-18), the hand of the
-// message on the 3D model, and one box for the reply. Check asks the server to read the reply as the runner does; Send
-// is open only for the text that has just passed Check.
-import * as view3d from "./view3d.js?v=bd46d82779";
-
+// prompt, right; the message's text, middle), the live camera in place of the call's pictures (runda 2026-12-18), and
+// one box for the reply under the camera (runda 2026-12-19: no 3D model). Check asks the hand computer to read the
+// reply as the runner does; Send is open only for the text that has just passed Check.
+//
+// It talks to skydive_v0's board, the hand computer's one board for the v0, v1 and v2 pages (runda 2026-12-18: "和v0
+// v1公用一个"): its public door, through the relay, with the board's key. The operator starts, ends and judges each
+// episode on the board's own page. The key: key.js (skydive_v1's) keeps it in this browser under the same name as the
+// v0 and v1 pages, so a browser that opened any of them with the key link opens this one with no key to give.
 const $ = (id) => document.getElementById(id);
-const API = window.SKYDIVE_API || "";                   // the website: the relay; on the hand computer: this server
-const V = window.SKYDIVE_VERSION ? "?v=" + window.SKYDIVE_VERSION : "";
-const KEY = (() => {                                     // the website: #key=... once, then kept for this tab
-  const m = location.hash.match(/key=([^&]+)/);
-  if (m) { sessionStorage.setItem("skydive_v2_key", decodeURIComponent(m[1])); history.replaceState(null, "", location.pathname); }
-  return sessionStorage.getItem("skydive_v2_key") || "";
-})();
+const API = (localStorage.getItem("skydive_api") || window.SKYDIVE_API || "").replace(/\/+$/, "");  // the relay
+const KEY = localStorage.getItem("skydive_key") || "";
 const POLL_MS = 1500;
-const REFUSED_MS = 60000;            // key refused or address locked: ask once a minute, the camera waits (one wrong key
-                                     // asked over and over must never lock the lab's shared address out)
-const KEY_WHERE = "Open the link that ends in #key=... (the key is in ~/.config/skydive/v2_key on the hand computer).";
+const REFUSED_MS = 60000;            // key refused or address locked: ask once a minute, the camera waits
+const KEY_WHERE = "Open this page once with the link that ends in #key=... (the board prints it when it starts on the "
+  + "hand computer); this browser then keeps the key, for the v0, v1 and v2 pages alike.";
 let refused = false;
 
 let ep = null, st = null, req = null, reqKey = null, checked = null, busy = false;
@@ -51,7 +49,7 @@ async function camLoop() {
   let wait = CAM_MS;
   try {
     if (refused) { setTimeout(camLoop, 1000); return; }   // the poll asks again; the camera waits for it
-    const r = await fetch(API + "/api/live/camera.jpg?t=" + Date.now(), { headers: KEY ? { "X-Board-Key": KEY } : {}, cache: "no-store" });
+    const r = await fetch(API + "/api/real/camera.jpg?t=" + Date.now(), { headers: KEY ? { "X-Board-Key": KEY } : {}, cache: "no-store" });
     if (!r.ok) throw r.status === 404 ? new Error("no picture yet") : await failure(r);
     const u = URL.createObjectURL(await r.blob()), old = camUrl;
     camUrl = u;
@@ -70,6 +68,31 @@ async function camLoop() {
 
 function chip(text, cls) { const c = $("chip"); c.textContent = text; c.className = "chip " + (cls || ""); }
 const draftKey = () => (st && req ? `skydive_v2_draft:${st.id}:${req.n}` : null);
+
+// A request of the board's state as this page shows it: the user message's text as sent with its pictures left out
+// (the text part comes first; each picture follows its caption line, e.g. "CURRENT VIEW:"), and the task sentence.
+function fromBoard(r) {
+  const parts = r.parts || [];
+  const first = parts.findIndex((p) => "image" in p);
+  const texts = (first < 0 ? parts : parts.slice(0, first)).filter((p) => "text" in p).map((p) => p.text);
+  let text = texts.join("\n");
+  if (first >= 0) {                         // the caption line of the first picture ends the text part
+    const lines = text.split("\n");
+    if (lines.length && /:$/.test(lines[lines.length - 1])) lines.pop();
+    text = lines.join("\n").replace(/\n+$/, "");
+  }
+  const task = (text.match(/^TASK: (.*)$/m) || [])[1] || null;
+  return { n: r.n, kind: r.kind, call: r.call, call_limit: r.call_limit, system: r.system_prompt || "", text,
+           task, answered: false };
+}
+// The last request shown, kept for the episode: while the hand moves the board has no request waiting, and a page
+// reloaded then still shows the call it answered.
+const REQ_MEM = "skydive_v2_request";
+function remember(id, r) { try { localStorage.setItem(REQ_MEM, JSON.stringify({ id, r })); } catch (_) { /* full */ } }
+function recalled(id) {
+  try { const m = JSON.parse(localStorage.getItem(REQ_MEM) || "null"); return m && m.id === id ? m.r : null; }
+  catch (_) { return null; }
+}
 
 // the message's text as sent, word for word (its pictures left out: the live camera is on the left); only shown:
 // its section names in bold
@@ -107,23 +130,39 @@ function renderTurn() {
     : checked && checked.text !== ta.value ? "changed since Check: check again" : "";
 }
 
+// the call to show: the one waiting (your turn), else the last one shown in this episode (the hand moves on it, or
+// the episode is over), else the board's last request of an ended episode
+function current() {
+  if (!st) return null;
+  if (st.request && (st.phase === "your_turn" || st.request.final)) {
+    const r = fromBoard(st.request), mem = recalled(st.id);
+    // waiting: not answered; the last request of an ended episode: answered if this page sent it, else not known
+    r.answered = st.phase === "your_turn" ? false : mem && mem.n === r.n ? !!mem.answered : null;
+    if (mem && mem.n === r.n && mem.answered) { r.answered = true; r.reply = mem.reply; }
+    return r;
+  }
+  const mem = recalled(st.id);
+  if (mem && st.phase !== "booting") mem.answered = true;
+  return mem;
+}
+
 async function showRequest() {
-  const key = st && st.request_n ? `${st.id}:${st.request_n}` : null;
-  if (key === reqKey && !(req && st && st.answered !== req.answered)) return;
+  const r = current();
+  const key = r ? `${st.id}:${r.n}` : null;
+  if (key === reqKey && !(req && r && r.answered !== req.answered)) return;
   const fresh = key !== reqKey;
   reqKey = key;
   if (!key) {
     req = null;
     $("msg").textContent = ""; $("system").textContent = ""; $("msgCap").textContent = "";
-    view3d.show("", []);
     return;
   }
-  req = await api(`/api/run/${st.id}/request/${st.request_n}`);
+  req = r;
+  remember(st.id, req);
   $("system").textContent = req.system;
   showMessage(req.text);
   $("msgCap").textContent = `call ${req.call ?? req.n}${req.call_limit ? " of at most " + req.call_limit : ""} · ` +
     (req.kind === "plan" ? "asks for the plan" : "asks for a verdict");
-  view3d.show(req.system, req.reports);
   const ta = $("reply");
   if (fresh) { $("msg").scrollTop = 0; checked = null; setCheck("", ""); }
   if (req.answered) { ta.value = req.reply || ""; setCheck("info", "Sent. The controller runs it; the next call comes here."); }
@@ -134,15 +173,15 @@ async function showRequest() {
 
 function showPhase() {
   if (!st) { chip("No episode. The person at the hand starts one.", ""); return; }
-  const n = st.request_n;
+  const n = req ? req.call || req.n : st.pending;
   if (st.phase === "booting") { chip("Starting…", "wait"); setCheck("info", "The hand is being set up. Call 1 comes here."); }
-  else if (st.phase === "your_turn") chip(`Call ${req && req.call ? req.call : n}: your turn`, "turn");
+  else if (st.phase === "your_turn") chip(`Call ${n}: your turn`, "turn");
   else if (st.phase === "running") chip(`Call ${n} sent: the hand is moving`, "wait");
   else {
     const o = st.outcome || {};
     chip("Episode over", "over");
-    const how = [o.status, o.reason].filter(Boolean).join(": ");
-    setCheck("info", (req && !req.answered ? "The episode ended before this call was answered." : "The episode is over.")
+    const how = [o.status, o.note].filter(Boolean).join(": ");
+    setCheck("info", (req && req.answered === false ? "The episode ended before this call was answered." : "The episode is over.")
       + (how ? " " + how : ""));
   }
 }
@@ -155,9 +194,9 @@ async function poll() {
     else {
       ep = cur.id;
       st = await api(`/api/run/${ep}/state`);
-      $("task").textContent = st.instruction || "(the task sentence is not known yet)";
-      $("task").className = st.instruction ? "" : "muted";
       await showRequest();
+      $("task").textContent = (req && req.task) || `${String(st.task || "").toUpperCase()} (the task sentence comes with call 1)`;
+      $("task").className = req && req.task ? "" : "muted";
       showPhase();
     }
     refused = false;
@@ -203,6 +242,7 @@ async function send() {
     if (out.ok) {
       localStorage.removeItem(draftKey());
       req.answered = true; req.reply = text;
+      remember(st.id, req);
       setCheck("info", "Sent. The controller runs it; the next call comes here.");
     } else {
       checked = { text, ok: false };
@@ -221,8 +261,6 @@ $("zoom").onclick = () => $("zoom").classList.add("hidden");
 $("camBox").onclick = () => { if (camUrl) { $("zoomImg").src = camUrl; $("zoom").classList.remove("hidden"); } };
 window.__v2 = { state: () => ({ st, req, checked }) };
 
-view3d.start("config.json" + V).catch((e) => { $("cap3d").textContent = "3D model not loaded: " + e.message; });
-window.addEventListener("hashchange", () => { if (/key=/.test(location.hash)) location.reload(); });
 if (API && !KEY) {                         // the website with no key: ask nothing (every ask would count as a wrong key)
   chip("No key", "over");
   $("camNone").textContent = "This page has no key. " + KEY_WHERE;

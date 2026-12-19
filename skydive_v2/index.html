@@ -4,15 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skydive v2 · XHAND</title>
-<!-- made by lrd/skydive_v2/tools/export_page.py (version bd46d82779); edit lrd/skydive_v2/page/, not this folder -->
+<script src="key.js?v=a036007599"></script>
+<!-- made by lrd/skydive_v2/tools/export_page.py (version a036007599); edit lrd/skydive_v2/page/, not this folder -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<script>window.SKYDIVE_API = "https://skydive-relay.yang-ziyi.com/api/v2"; window.SKYDIVE_VERSION = "bd46d82779";</script>
-<link rel="stylesheet" href="style.css?v=bd46d82779">
-<script type="importmap">
-  { "imports": { "three": "./three/three.module.min.js" } }
-</script>
-<script src="channels.js?v=bd46d82779"></script>
+<script>window.SKYDIVE_API = "https://skydive-relay.yang-ziyi.com"; window.SKYDIVE_VERSION = "a036007599";</script>
+<link rel="stylesheet" href="style.css?v=a036007599">
 </head>
 <body>
 <header class="bar">
@@ -27,16 +24,15 @@
       <div class="head">Camera, live <span class="muted" id="camCap">click to enlarge</span></div>
       <div class="camwrap" id="camBox"><img id="cam" alt=""><div class="camnone" id="camNone">connecting to the camera…</div></div>
     </div>
-    <div class="card viewport" id="three">
-      <div class="views" id="views">
-        <button data-view="camera" id="viewCam" class="hidden">Camera</button>
-        <button data-view="oblique" class="on">Oblique</button>
-        <button data-view="palm">Palm</button>
-        <button data-view="back">Back</button>
-        <button data-view="side">Side</button>
+    <div class="card reply">
+      <div class="head">Your reply <span class="muted" id="replyCap"></span></div>
+      <textarea id="reply" spellcheck="false" autocomplete="off" placeholder="{ ... }" disabled></textarea>
+      <div class="crow">
+        <button id="btnCheck" disabled>Check</button>
+        <button id="btnSend" class="primary" disabled>Send</button>
+        <span class="muted" id="sendNote"></span>
       </div>
-      <div class="cap3d" id="cap3d">The hand as measured in this call's message. Drag to turn the view; the fingers do not move.</div>
-      <div id="labels"></div>
+      <pre id="checkOut" class="checkout"></pre>
     </div>
   </section>
 
@@ -49,25 +45,15 @@
     <div class="card prompt">
       <div class="head">System prompt <span class="muted">the same in every call · scroll</span></div>
       <div class="pagenote">This page is how you answer the hand's controller. The system prompt is here, the message
-        of this call is in the middle, the live camera and the hand are on the left. Write one JSON object in the box
-        below, in the form the message's last lines ask for; Check it, then Send it. Only a reply that passes Check can
-        be sent.</div>
+        of this call is in the middle, the live camera and your reply are on the left. Write one JSON object in the
+        reply box, in the form the message's last lines ask for; Check it, then Send it. Only a reply that passes Check
+        can be sent.</div>
       <pre id="system" class="mono"></pre>
-    </div>
-    <div class="card reply">
-      <div class="head">Your reply <span class="muted" id="replyCap"></span></div>
-      <textarea id="reply" spellcheck="false" autocomplete="off" placeholder="{ ... }" disabled></textarea>
-      <div class="crow">
-        <button id="btnCheck" disabled>Check</button>
-        <button id="btnSend" class="primary" disabled>Send</button>
-        <span class="muted" id="sendNote"></span>
-      </div>
-      <pre id="checkOut" class="checkout"></pre>
     </div>
   </section>
 </main>
 
 <div id="zoom" class="zoom hidden"><img id="zoomImg" alt=""><div id="zoomCap">Camera, live</div></div>
-<script type="module" src="app.js?v=bd46d82779"></script>
+<script type="module" src="app.js?v=a036007599"></script>
 </body>
 </html>

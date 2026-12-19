@@ -31,22 +31,16 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 600px minma
 .camwrap img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
 .camnone { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #64748b; }
 
-.viewport { position: relative; overflow: hidden; flex: 1; }
-.viewport canvas { display: block; }
-.views { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; z-index: 5; }
-.cap3d { position: absolute; bottom: 6px; left: 8px; right: 8px; font-size: 12.5px; color: #94a3b8; z-index: 5; pointer-events: none; }
-#labels { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
-.axlabel { position: absolute; z-index: 1; transform: translate(-50%, -50%); font-size: 12px; font-weight: 600; padding: 0 4px; border-radius: 4px; background: #0b1016a0; white-space: nowrap; }
 
 .msg { display: flex; flex-direction: column; }
 .msg pre { flex: 1; margin: 0; padding: 8px 10px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: #e2e8f0; }
 .msg pre b { color: #fde68a; }
 
 .right { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-.prompt { flex: 1 1 46%; display: flex; flex-direction: column; }
+.prompt { flex: 1; display: flex; flex-direction: column; }
 .pagenote { padding: 5px 10px; font-size: 12.5px; color: #cbd5e1; background: #1c2531; border-bottom: 1px solid #243041; }
 .prompt pre { flex: 1; margin: 0; padding: 6px 10px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: #cbd5e1; }
-.reply { flex: 1 1 54%; display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; }
+.reply { flex: 1; display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; }
 .reply textarea { flex: 1; min-height: 120px; margin: 0 8px; resize: none; padding: 6px 8px; border-radius: 6px; border: 1px solid #334155; background: #0b1016; color: #f1f5f9; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .reply textarea:disabled { color: #94a3b8; }
 .crow { display: flex; align-items: center; gap: 8px; padding: 0 8px; }
