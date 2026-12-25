@@ -8,13 +8,15 @@
 
   <div class="author__avatar">
     {% if include.interactive_avatar %}
+    {% comment %} Clicking switches from the avatar to one of these at random, and back. face: between
+       the eyes, as fractions of the square picture; fit: how it fills the circle. {% endcomment %}
     <button class="portrait-switch is-loading" type="button"
-            data-alternate-src="{{ '/images/photo_YangZiyi.jpg' | relative_url }}"
-            data-alternate-face="0.50 0.43"
-            aria-label="Show portrait photo" title="Switch profile picture">
+            data-pictures='[{"name": "photo", "src": "{{ '/images/photo_YangZiyi.jpg' | relative_url }}", "face": "0.50 0.43", "fit": "contain"},
+                            {"name": "tibo", "src": "{{ '/images/ziyi_tibo.jpeg' | relative_url }}", "face": "0.61 0.44", "fit": "cover"}]'
+            aria-label="Switch profile picture" title="Switch profile picture">
       <img src="{{ author.avatar | prepend: '/images/' | relative_url }}"
            alt="{{ author.name }}" fetchpriority="high" draggable="false"
-           data-fx-face="0.48 0.57" />
+           data-fx-name="rei" data-fx-face="0.48 0.57" />
       <canvas class="portrait-fx" width="512" height="512" aria-hidden="true"></canvas>
     </button>
     {% elsif author.avatar contains "://" %}

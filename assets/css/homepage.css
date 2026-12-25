@@ -89,7 +89,7 @@ html { scroll-behavior: smooth; background: #f3f6f9; }
   max-width: none; padding: 0; border: 0; object-fit: cover;
   user-select: none; -webkit-user-drag: none;
 }
-.academic-home .portrait-switch img.is-portrait {
+.academic-home .portrait-switch img.is-contain {
   object-fit: contain; background: white;
 }
 /* Denoising canvas (homepage.js). It stays up after each play, showing the

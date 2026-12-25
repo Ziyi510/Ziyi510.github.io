@@ -23,12 +23,13 @@
 
 /* ------------------------------------------------------------------
    Profile picture: a visual mimic of latent diffusion + rectified flow.
-   On page load the picture is generated from pure noise; on a switch the old
-   picture is noised part-way and denoised into the new one (img2img).
+   On page load the picture is generated from pure noise. A click switches from
+   it to one of the other pictures at random, and from those back to it, noising
+   the old picture part-way and denoising it into the new one (img2img).
 
    Renderer by AaronCaoZJ, posted in issue #1 of this repository, calibrated
-   against Z-Image (base) decodes. Adapted here to two pictures (each drawn
-   square first, the way CSS shows it) and to the page's own load handling;
+   against Z-Image (base) decodes. Adapted here to several pictures (each
+   drawn square first, the way CSS shows it) and to the page's own load handling;
    the stylised exposure/bloom extras, off in the original, are left out.
 
    Noise-level axis: t IS sigma, and it runs linearly 1 -> 0 (step k shows
@@ -50,11 +51,18 @@
   if (!button) return;
   const portrait = button.querySelector('img');
   const canvas = button.querySelector('.portrait-fx');
-  const pictures = [
-    { src: portrait.src, face: portrait.dataset.fxFace, fit: 'cover' },
-    { src: button.dataset.alternateSrc, face: button.dataset.alternateFace, fit: 'contain' },
-  ];
-  for (const p of pictures) { p.image = new Image(); p.image.src = p.src; }
+  // The <img> is the first picture; the others come from data-pictures
+  const pictures = [{ name: portrait.dataset.fxName, src: portrait.src, face: portrait.dataset.fxFace, fit: 'cover' }];
+  try { pictures.push(...JSON.parse(button.dataset.pictures || '[]')); } catch { /* keep just the first */ }
+  function imageOf(p) {
+    if (!p.image) { p.image = new Image(); p.image.src = p.src; }
+    return p.image;
+  }
+  // The others load once the page has, so they don't hold up the first one or the fonts
+  imageOf(pictures[0]);
+  const loadRest = () => pictures.forEach(imageOf);
+  if (document.readyState === 'complete') loadRest();
+  else window.addEventListener('load', loadRest, { once: true });
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const mctx = canvas && canvas.getContext('2d');
@@ -141,8 +149,7 @@
     p.ax = Math.round(parseFloat(face[0]) * W);
     p.ay = Math.round(parseFloat(face[1]) * H);
   }
-  let pic = null;                 // picture being drawn
-  let picFrom = null;             // during a switch, the picture it starts from
+  let pic = -1;                   // index of the picture the canvas shows, or is heading to
 
   /* Two noise textures: latent noise and fine overlay grain, built once, 1.6x larger
      than a frame needs; each frame crops a random window. */
@@ -284,28 +291,31 @@
     ctx.globalAlpha = 1;
   }
 
-  /* Prediction during a switch: the old picture's, crossfaded into the new one's by
-     weight w. The crossfade runs while the predictions are still coarse blurs. */
+  /* Prediction during a switch: a weighted mix of the pictures' predictions (two, or
+     more when a click interrupts a switch). The crossfade runs while they are still
+     coarse blurs. */
   const mx = document.createElement('canvas');
   mx.width = W; mx.height = H;
   const mxx = mx.getContext('2d');
   mxx.imageSmoothingEnabled = true;
   mxx.imageSmoothingQuality = 'high';
 
-  function render(t, w) {         // t = sigma; w = share of the new picture in the prediction
+  function render(t, weights) {   // t = sigma; weights: each picture's share of the prediction
     rnd = [Math.random(), Math.random(), Math.random(), Math.random()];
     const a = Math.pow(t, MIX);   // grey-wash weight
     ctx.globalAlpha = 1;
     if (a < 1) {                  // skipped at sigma=1, where noise covers it
-      if (w < 1) drawPred(t, a, picFrom);
-      if (w >= 1) drawPred(t, a, pic);
-      else if (w > 0) {
+      let sum = 0;                // each one drawn at its share of the total so far
+      weights.forEach((wi, i) => {
+        if (wi < 1e-4) return;
+        sum += wi;
+        if (sum === wi) { drawPred(t, a, pictures[i]); return; }
         const out = ctx;
-        ctx = mxx; drawPred(t, a, pic); ctx = out;
-        ctx.globalAlpha = w;
+        ctx = mxx; drawPred(t, a, pictures[i]); ctx = out;
+        ctx.globalAlpha = wi / sum;
         ctx.drawImage(mx, 0, 0);
         ctx.globalAlpha = 1;
-      }
+      });
     }
     if (a >= NOISE_MIN) {
       const n = latentSize(t), sx = pickNoise(nz.width, n, rnd[0]), sy = pickNoise(nz.width, n, rnd[1]);
@@ -327,70 +337,90 @@
   /* Schedules: step k -> [sigma, w]. On page load, plain generation from pure noise.
      On a switch, img2img (SDEdit) style: the old picture is noised along a smooth arch,
      sigma = PEAK sin(pi s), and denoised into the new one; the two predictions crossfade
-     around the top (s 0.4-0.6), where the picture is most covered. SWITCH_PATH places
-     the steps along s so each changes the picture by about as much, easing in and out
-     (measured on these two pictures, Rei -> portrait; the other way runs it mirrored).
-     The top therefore falls a little before the middle step on the way to the portrait,
-     whose half changes more; centring it made the first half feel rushed.
-     It has STEPS + 1 entries. */
+     around the top (s 0.4-0.6), where the picture is most covered. SWITCH_PATHS place
+     the steps along s for each pair, so each step changes the picture by about as much,
+     easing in and out (measured on the pictures; the other way runs mirrored). The top
+     therefore falls off the middle step when one picture changes more than the other;
+     centring it made the first half feel rushed. Each has STEPS + 1 entries; a pair
+     without one gets an even ease. */
   const PEAK = 0.95;
-  const SWITCH_PATH = [0, 0.099, 0.149, 0.181, 0.205, 0.227, 0.248, 0.268, 0.288, 0.311, 0.336, 0.364, 0.398, 0.436, 0.49, 0.519, 0.548, 0.567, 0.585, 0.602, 0.619, 0.634, 0.648, 0.662, 0.676, 0.689, 0.704, 0.717, 0.731, 0.746, 0.762, 0.779, 0.798, 0.82, 0.848, 0.888, 1];
+  const SWITCH_PATHS = {
+    'rei>photo': [0, 0.099, 0.149, 0.181, 0.205, 0.227, 0.248, 0.268, 0.288, 0.311, 0.336, 0.364, 0.398, 0.436, 0.49, 0.519, 0.548, 0.567, 0.585, 0.602, 0.619, 0.634, 0.648, 0.662, 0.676, 0.689, 0.704, 0.717, 0.731, 0.746, 0.762, 0.779, 0.798, 0.82, 0.848, 0.888, 1],
+    'rei>tibo': [0, 0.09, 0.136, 0.164, 0.187, 0.207, 0.226, 0.242, 0.259, 0.277, 0.294, 0.313, 0.333, 0.357, 0.381, 0.411, 0.438, 0.485, 0.508, 0.543, 0.565, 0.587, 0.606, 0.625, 0.643, 0.662, 0.68, 0.698, 0.717, 0.735, 0.755, 0.777, 0.801, 0.826, 0.86, 0.905, 1],
+    'photo>tibo': [0, 0.111, 0.151, 0.179, 0.201, 0.22, 0.237, 0.253, 0.268, 0.281, 0.295, 0.309, 0.323, 0.337, 0.35, 0.365, 0.379, 0.395, 0.412, 0.432, 0.454, 0.492, 0.532, 0.569, 0.597, 0.622, 0.643, 0.665, 0.686, 0.708, 0.731, 0.754, 0.78, 0.809, 0.843, 0.895, 1],
+  };
+  function switchPath(a, b) {     // s at each step, from picture a to picture b
+    const there = SWITCH_PATHS[pictures[a].name + '>' + pictures[b].name];
+    if (there) return there;
+    const back = SWITCH_PATHS[pictures[b].name + '>' + pictures[a].name];
+    if (back) return back.map((_, k) => 1 - back[STEPS - k]);
+    return Array.from({ length: STEPS + 1 }, (_, k) => (1 - Math.cos(Math.PI * k / STEPS)) / 2);
+  }
   // A play is a list of [sigma, w] frames, one per step
   function generation() {
     const frames = [];
     for (let k = 0; k <= INTRO_STEPS; k++) frames.push([1 - k / INTRO_STEPS, 1]);
     return frames;
   }
-  function transfer(toPortrait) {
-    const frames = [];
+  function transfer(a, b) {
+    const path = switchPath(a, b), frames = [];
     for (let k = 0; k <= STEPS; k++) {
-      const s = toPortrait ? SWITCH_PATH[k] : 1 - SWITCH_PATH[STEPS - k];
-      const u = Math.min(1, Math.max(0, (s - 0.4) / 0.2));
-      frames.push([k === STEPS ? 0 : PEAK * Math.sin(Math.PI * s), u * u * (3 - 2 * u)]);
+      const u = Math.min(1, Math.max(0, (path[k] - 0.4) / 0.2));
+      frames.push([k === STEPS ? 0 : PEAK * Math.sin(Math.PI * path[k]), u * u * (3 - 2 * u)]);
     }
     frames.switching = true;
     return frames;
   }
 
-  /* Fixed schedule: from step `from`, one step every DT ms. Each animation frame works
+  /* A play runs frames from mixFrom (one clean picture, or the mix a click interrupted)
+     to pictures[to]: w in a frame is the share of pictures[to], the rest is mixFrom.
+     Fixed schedule: from step `from`, one step every DT ms. Each animation frame works
      out the current step and redraws only when it changes, so render time never
      stretches the animation. A newer play (run) stops this one; live keeps where it
-     stopped. frames always runs from one clean picture to the other. */
-  let live = null;                // the play in progress: { frames, i: step shown }
-  function play(run, frames, from = 0) {
+     stopped. */
+  let live = null;                // the play in progress: { frames, i: step shown, mixFrom, to }
+  const unit = (i) => pictures.map((_, j) => (j === i ? 1 : 0));
+  const mixAt = (mixFrom, to, w) => mixFrom.map((v, j) => v * (1 - w) + (j === to ? w : 0));
+  function play(run, { frames, from, mixFrom, to }) {
     const last = frames.length - 1;
+    const draw = (k) => render(frames[k][0], mixAt(mixFrom, to, frames[k][1]));
     let start = -1, shown = from;
-    live = { frames, i: from };
-    render(...frames[from]);
+    live = { frames, i: from, mixFrom, to };
+    draw(from);
     requestAnimationFrame(function tick(now) {
       if (run !== sequence) return;
       if (start < 0) start = now;
       const k = Math.min(last, from + Math.floor((now - start + 4) / DT));   // 4 ms slack for timestamp jitter
-      if (k !== shown) { shown = k; live.i = k; render(...frames[k]); }
+      if (k !== shown) { shown = k; live.i = k; draw(k); }
       if (k < last) requestAnimationFrame(tick);
       else live = null;
     });
   }
 
-  /* A switch to p as [frames, first step], starting from whatever the canvas shows now,
-     so a click never jumps to a clean picture:
-     - mid-switch: with two pictures the click asks for the one the switch started from,
-       so the whole path is turned around and continues from the same point; however
-       often it is reversed, it still ends on a clean picture;
-     - mid-generation: join the switch path where it reaches the current noise level;
-     - otherwise the whole switch. */
-  function switchFrames(p) {
-    if (live && live.frames.switching) {
-      const back = live.frames.slice().reverse().map(([t, w]) => [t, 1 - w]);
+  /* A switch to pictures[to], starting from whatever the canvas shows now, so a click
+     never jumps to a clean picture:
+     - back to the picture a switch started from: the whole path is turned around and
+       continues from the same point;
+     - anywhere else mid-play (a switch to a third picture, or the generation on load):
+       the current mix becomes the start, joining the new path on its way up where it
+       reaches the current noise level, before its crossfade begins;
+     - otherwise the whole switch from the picture shown.
+     Every path ends on a clean picture, however often it is interrupted. */
+  function switchPlan(to) {
+    if (!live) return { frames: transfer(pic, to), from: 0, mixFrom: unit(pic), to };
+    const [t, w] = live.frames[live.i];
+    if (live.frames.switching && live.mixFrom[to] === 1) {
+      const back = live.frames.slice().reverse().map(([t2, w2]) => [t2, 1 - w2]);
       back.switching = true;
-      return [back, back.length - 1 - live.i];
+      return { frames: back, from: back.length - 1 - live.i, mixFrom: unit(live.to), to };
     }
-    const path = transfer(p === pictures[1]);
-    if (!live) return [path, 0];
-    const t = live.frames[live.i][0];
-    const top = path.reduce((best, f, i) => (f[0] > path[best][0] ? i : best), 0);
-    const j = path.findIndex((f, i) => i <= top && f[0] >= t);
-    return [path, j < 0 ? top : j];
+    const now = mixAt(live.mixFrom, live.to, w);
+    let main = -1;                // the path is the one from the largest share in the mix
+    now.forEach((v, j) => { if (j !== to && (main < 0 || v > now[main])) main = j; });
+    const frames = transfer(main, to);
+    let from = frames.findIndex(([t2, w2]) => w2 === 0 && t2 >= t);
+    if (from < 0) while (from + 1 < frames.length && frames[from + 1][1] === 0) from++;
+    return { frames, from: Math.max(0, from), mixFrom: now, to };
   }
 
   let wanted = 0;                 // picture the last click asked for
@@ -398,42 +428,49 @@
   async function show(index) {
     const run = ++sequence;
     const p = pictures[index];
+    const image = imageOf(p);
     try {
-      if (p.image.decode) await p.image.decode();
-      else if (!p.image.complete) await new Promise((resolve, reject) => {
-        p.image.onload = resolve;
-        p.image.onerror = reject;
+      if (image.decode) await image.decode();
+      else if (!image.complete) await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = reject;
       });
       await pageShown;
     } catch {
       button.classList.remove('is-loading');
       return;
     }
-    if (run !== sequence || !p.image.naturalWidth) return;
+    if (run !== sequence || !image.naturalWidth) return;
 
-    portrait.classList.toggle('is-portrait', index === 1);
+    portrait.classList.toggle('is-contain', p.fit === 'contain');
     portrait.src = p.src;
-    button.setAttribute('aria-label', index === 0 ? 'Show portrait photo' : 'Show original profile picture');
     if (!animated()) {
       button.classList.remove('fx-on', 'is-loading');
+      pic = index;
       live = null;
       return;
     }
     prepare(p);
     buildNoise();
-    // w in a frame is the share of pic, so a switch makes the shown picture picFrom
-    const switching = button.classList.contains('fx-on') && pic !== p;
-    // Clicks that cancel out before a play starts leave the interrupted one to finish
-    const resume = live && pic === p;
-    const [frames, from] = switching ? switchFrames(p) : resume ? [live.frames, live.i] : [generation(), 0];
-    if (switching) picFrom = pic;
-    pic = p;
-    play(run, frames, from);      // draws the first frame before the cover comes off
+    let plan;
+    if (!button.classList.contains('fx-on')) plan = { frames: generation(), from: 0, mixFrom: unit(index), to: index };
+    // Clicks that come back to the picture a play is heading to let it finish
+    else if (live && live.to === index) plan = { frames: live.frames, from: live.i, mixFrom: live.mixFrom, to: index };
+    else if (!live && pic === index) return;
+    else plan = switchPlan(index);
+    pic = index;
+    play(run, plan);              // draws the first frame before the cover comes off
     button.classList.add('fx-on');
     button.classList.remove('is-loading');
   }
 
-  // Each click flips the target at once, so quick clicks each count before a play starts
-  button.addEventListener('click', () => { wanted = 1 - wanted; show(wanted); });
+  // From the first picture a click goes to one of the others at random; from any other
+  // it goes back to the first. Decided at once, so quick clicks each count before a play
+  // starts.
+  button.addEventListener('click', () => {
+    if (pictures.length < 2) return;
+    wanted = wanted === 0 ? 1 + Math.floor(Math.random() * (pictures.length - 1)) : 0;
+    show(wanted);
+  });
   show(0);
 })();
