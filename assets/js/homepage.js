@@ -24,7 +24,8 @@
 /* ------------------------------------------------------------------
    Profile picture: a visual mimic of latent diffusion + rectified flow.
    On page load the picture is generated from pure noise. A click switches from
-   it to one of the other pictures at random, and from those back to it, noising
+   it to one of the other pictures at random (weighted by each one's chance), and
+   from those back to it, noising
    the old picture part-way and denoising it into the new one (img2img).
 
    Renderer by AaronCaoZJ, posted in issue #1 of this repository, calibrated
@@ -464,12 +465,26 @@
     button.classList.remove('is-loading');
   }
 
-  // From the first picture a click goes to one of the others at random; from any other
-  // it goes back to the first. Decided at once, so quick clicks each count before a play
-  // starts.
+  // From the first picture a click goes to one of the others at random, each as often
+  // as its chance says (equal when none is given); from any other it goes back to the
+  // first. Decided at once, so quick clicks each count before a play starts.
+  const chance = (i) => {
+    const c = Number(pictures[i].chance ?? 1);
+    return Number.isFinite(c) && c > 0 ? c : 0;
+  };
+  const pickOther = () => {
+    const total = pictures.slice(1).reduce((sum, _, i) => sum + chance(i + 1), 0);
+    if (!(total > 0)) return 1 + Math.floor(Math.random() * (pictures.length - 1));
+    let r = Math.random() * total;
+    for (let i = 1; i < pictures.length; i++) {
+      r -= chance(i);
+      if (r < 0 && chance(i) > 0) return i;
+    }
+    for (let i = pictures.length - 1; i > 0; i--) if (chance(i) > 0) return i;
+  };
   button.addEventListener('click', () => {
     if (pictures.length < 2) return;
-    wanted = wanted === 0 ? 1 + Math.floor(Math.random() * (pictures.length - 1)) : 0;
+    wanted = wanted === 0 ? pickOther() : 0;
     show(wanted);
   });
   show(0);

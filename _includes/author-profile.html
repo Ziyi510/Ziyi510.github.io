@@ -8,11 +8,12 @@
 
   <div class="author__avatar">
     {% if include.interactive_avatar %}
-    {% comment %} Clicking switches from the avatar to one of these at random, and back. face: between
-       the eyes, as fractions of the square picture; fit: how it fills the circle. {% endcomment %}
+    {% comment %} Clicking switches from the avatar to one of these at random, and back. chance: how
+       often a click picks it; face: between the eyes, as fractions of the square picture; fit: how
+       it fills the circle. {% endcomment %}
     <button class="portrait-switch is-loading" type="button"
-            data-pictures='[{"name": "photo", "src": "{{ '/images/photo_YangZiyi.jpg' | relative_url }}", "face": "0.50 0.43", "fit": "contain"},
-                            {"name": "tibo", "src": "{{ '/images/ziyi_tibo.jpeg' | relative_url }}", "face": "0.61 0.44", "fit": "cover"}]'
+            data-pictures='[{"name": "photo", "src": "{{ '/images/photo_YangZiyi.jpg' | relative_url }}", "chance": 0.9, "face": "0.50 0.43", "fit": "contain"},
+                            {"name": "tibo", "src": "{{ '/images/ziyi_tibo.jpeg' | relative_url }}", "chance": 0.1, "face": "0.61 0.44", "fit": "cover"}]'
             aria-label="Switch profile picture" title="Switch profile picture">
       <img src="{{ author.avatar | prepend: '/images/' | relative_url }}"
            alt="{{ author.name }}" fetchpriority="high" draggable="false"
