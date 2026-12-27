@@ -51,6 +51,17 @@ npx wrangler@4 deploy
 - 来自云服务和机房网络（Google Cloud、AWS、Azure 等，按 Cloudflare 提供的 ASN 判断，名单见 `src/index.mjs` 的 `DATACENTER_ASNS`）的访问不计数。这类请求多为以普通 Chrome 身份运行脚本的爬虫，User-Agent 过滤拦不住。被跳过的请求只按网络和浏览器语言（Accept-Language 的第一项）累计次数，存于 `skipped_networks` 表，可用 `npx wrangler@4 d1 execute ziyi510-visitors --remote --command "SELECT * FROM skipped_networks ORDER BY n DESC"` 查看。若某云网络下 `zh-CN` 等非 `en-US` 语言很多，多半是用代理的真人，可考虑把该 ASN 移出名单。部署此版本前先执行一次 `schema.sql` 建表。
 - 公开接口只提供汇总数据，访问记录不会包含姓名或浏览器标识。
 
+## 访客来源
+
+- 每次被计数的访问（与上面同一套 24 小时去重）另外按"月份（UTC）× 来源 × 链接标记 × 设备"累计一次，存于 `sources` 表。逻辑在 `src/sources.mjs`。
+- 来源：取页面的 `document.referrer`，只保留网站名或主机名（如 `Google Scholar`、`GitHub`、`lab.example.edu`），从不保存路径和查询参数，因此不会记下搜索词。没有来源时，按浏览器标识识别微信、QQ、飞书等应用内打开，否则记为 `direct`（手输、书签、邮件、PDF 等）。
+- 链接标记：网址里的 `?from=xxx`（或 `utm_source`），只接受 1–32 位小写字母、数字和 `._-`。例如简历里写 `https://yang-ziyi.com/?from=cv`，邮件签名写 `?from=email`。页面读到后会把它从地址栏去掉，别人复制链接时不会带上。
+- 设备：按浏览器标识分手机、平板、电脑。
+- 查看：打开 `https://stats.yang-ziyi.com/sources?key=<SOURCES_KEY>`。密钥只存在 Cloudflare 的 Worker secret 和本机 `worker/.dev.vars`（不进 git）。没有密钥或密钥错误时返回 404；公开接口 `/api/visitors` 不包含来源数据。
+- 也可以直接查表：`npx wrangler@4 d1 execute ziyi510-visitors --remote --command "SELECT source, SUM(n) AS n FROM sources GROUP BY source ORDER BY n DESC"`
+- 换密钥：`openssl rand -hex 24 | npx wrangler@4 secret put SOURCES_KEY`，再把新值写进 `.dev.vars`。
+- 只有新版页面（请求体带 `v: 1`）会上报来源；旧缓存页面的访问照常计数，但不计入来源表。只统计上线之后的访问。
+
 ## 检查
 
 ```sh

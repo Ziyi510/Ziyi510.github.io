@@ -1,6 +1,8 @@
 /* Adapted from ChenAnno/ChenAnno.github.io (MIT; assets/licenses/chenanno-LICENSE.txt).
    Count each IP once per rolling window. Store city aggregates and temporary
    keyed IP digests, never raw IP addresses. */
+import { sourceOf, tagOf, deviceOf, monthOf, keyMatches, report } from './sources.mjs';
+
 const BOTS = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wget|python/i;
 // Cloud and hosting networks. Headless crawlers there run the page's script with
 // an ordinary Chrome User-Agent, so the pattern above cannot catch them; real
@@ -31,13 +33,25 @@ export default {
     const reply = (body, status = 200, extra = {}) => new Response(body, {
       status, headers: { ...headers, ...extra },
     });
+    if (pathname === '/sources' && request.method === 'GET') {
+      // Private report of where visitors came from, behind the SOURCES_KEY secret.
+      const page = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer',
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" };
+      if (!(await keyMatches(new URL(request.url).searchParams.get('key'), env.SOURCES_KEY))) {
+        return new Response('Not found', { status: 404, headers: page });
+      }
+      const [{ results }] = await env.DB.batch([env.DB.prepare('SELECT month, source, tag, device, n FROM sources')]);
+      return new Response(report(results, Date.now()), { headers: page });
+    }
     if (pathname !== '/api/visit' && pathname !== '/api/visitors') return reply('Not found', 404);
     if (request.method === 'OPTIONS') {
       return allowed ? reply(null, 204) : reply('Forbidden', 403);
     }
     if (pathname === '/api/visit' && request.method === 'POST') {
       if (!allowed) return reply('Forbidden', 403);
-      if (BOTS.test(request.headers.get('User-Agent') || '')) return reply(null, 204);
+      const userAgent = request.headers.get('User-Agent') || '';
+      if (BOTS.test(userAgent)) return reply(null, 204);
       const asn = Number((request.cf || {}).asn);
       if (DATACENTER_ASNS.has(asn)) {
         // Keep only a tally per network and browser language, to check the filter:
@@ -85,6 +99,21 @@ export default {
           'WHERE EXISTS (SELECT 1 FROM visit_dedupe WHERE ip_hash = ?7 AND event_id = ?8) ' +
           'ON CONFLICT (key) DO UPDATE SET n = n + 1, last = ?6'
         ).bind(`${cc}|${city}|${lat}|${lon}`, city, cc, lat, lon, now, hash, event));
+      }
+      // Pages from before the source tally send {}; only v:1 pages report a referrer.
+      let sent = null;
+      try {
+        const text = await request.text();
+        if (text.length <= 2048) sent = JSON.parse(text);
+      } catch { /* no usable body */ }
+      if (sent && sent.v === 1) {
+        const ownHosts = new Set(origins.map((o) => { try { return new URL(o).hostname; } catch { return ''; } }));
+        writes.push(env.DB.prepare(
+          'INSERT INTO sources (month, source, tag, device, n, last) SELECT ?1, ?2, ?3, ?4, 1, ?5 ' +
+          'WHERE EXISTS (SELECT 1 FROM visit_dedupe WHERE ip_hash = ?6 AND event_id = ?7) ' +
+          'ON CONFLICT (month, source, tag, device) DO UPDATE SET n = n + 1, last = ?5'
+        ).bind(monthOf(now), sourceOf(sent.ref, userAgent, ownHosts), tagOf(sent.from),
+          deviceOf(userAgent, sent.touch), now, hash, event));
       }
       writes.push(env.DB.prepare('DELETE FROM visit_dedupe WHERE last_counted <= ?1').bind(cutoff));
       await env.DB.batch(writes);

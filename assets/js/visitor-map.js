@@ -5,13 +5,22 @@
   var base = map.dataset.api.replace(/\/$/, '');
   var status = document.querySelector('.visitor-map__status');
   var recorded = Promise.resolve();
-  // Local previews can display data but never add visits.
+  // Local previews can display data but never add visits. A visit reports the site
+  // the visitor came from (the server keeps only its name) and the link's ?from= tag.
+  var params = new URLSearchParams(location.search);
+  var tag = params.get('from') || params.get('utm_source') || '';
   if (location.origin === map.dataset.siteOrigin) {
     recorded = fetch(base + '/api/visit', {
       method: 'POST', keepalive: true, credentials: 'omit',
       headers: { 'content-type': 'application/json' },
-      body: '{}'
+      body: JSON.stringify({ v: 1, ref: document.referrer, from: tag, touch: navigator.maxTouchPoints > 1 })
     }).catch(function () {});
+  }
+  // Take the tag off the address, so a link copied from here does not carry it on.
+  if (tag && window.history && history.replaceState) {
+    ['from', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) { params.delete(k); });
+    var rest = params.toString();
+    history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
   }
   recorded.then(function () {
     return fetch(base + '/api/visitors', { credentials: 'omit' });

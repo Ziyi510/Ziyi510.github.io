@@ -134,3 +134,69 @@ test('every listed site origin may count, and CORS echoes the matching one', asy
   assert.equal((await worker.fetch(visit('192.0.2.3', 'https://evil.example'), both)).status, 403);
   assert.equal(count(), 2);
 });
+function sourced(ip, body, ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)') {
+  const request = visit(ip);
+  request.headers.set('User-Agent', ua);
+  return new Request(request, { body: JSON.stringify(body) });
+}
+const rowsOf = db => db.prepare('SELECT month, source, tag, device, n FROM sources ORDER BY source, tag, device').all().map(r => ({ ...r }));
+test('a counted visit tallies its source, tag and device; refreshes and old pages do not', async t => {
+  const { env, db } = setup(t);
+  const cf = visit().cf;
+  const send = async (ip, body, ua) => { const r = sourced(ip, body, ua); r.cf = cf; return worker.fetch(r, env); };
+  await send('192.0.2.1', { v: 1, ref: 'https://scholar.google.com/citations?user=abc&q=secret+term', from: '' });
+  await send('192.0.2.1', { v: 1, ref: 'https://github.com/x' });               // same address within 24h
+  await send('192.0.2.2', { v: 1, ref: '', from: 'CV' }, 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)');
+  await send('192.0.2.3', { v: 1, ref: '' }, 'Mozilla/5.0 (Linux; Android 14; Mobile) MicroMessenger/8.0');
+  await send('192.0.2.4', { v: 1, ref: 'https://www.lab.example.edu/people/' }, 'Mozilla/5.0 (Macintosh)');
+  await send('192.0.2.5', { first: false });                                        // a page from before the tally
+  const month = new Date(1800000000000).toISOString().slice(0, 7);
+  assert.deepEqual(rowsOf(db), [
+    { month, source: 'Google Scholar', tag: '', device: 'desktop', n: 1 },
+    { month, source: 'WeChat', tag: '', device: 'mobile', n: 1 },
+    { month, source: 'direct', tag: 'cv', device: 'mobile', n: 1 },
+    { month, source: 'lab.example.edu', tag: '', device: 'desktop', n: 1 },
+  ]);
+  assert.ok(!JSON.stringify(rowsOf(db)).includes('secret'));
+  assert.equal(db.prepare("SELECT n FROM totals WHERE name = 'pageviews'").get().n, 5);
+  assert.ok(!JSON.stringify(await (await stats(env)).json()).includes('Scholar'));
+});
+test('source names: own site, search engines, apps, junk', async () => {
+  const { sourceOf, tagOf, deviceOf } = await import('./src/sources.mjs');
+  const own = new Set(['yang-ziyi.com', 'ziyi510.github.io']);
+  const of = (ref, ua = '') => sourceOf(ref, ua, own);
+  assert.equal(of('https://yang-ziyi.com/gallery/'), 'this site');
+  assert.equal(of('https://www.google.co.uk/'), 'Google');
+  assert.equal(of('https://mail.google.com/'), 'Gmail');
+  assert.equal(of('android-app://com.google.android.gm/'), 'Gmail');
+  assert.equal(of('android-app://com.example.reader/'), 'app: com.example.reader');
+  assert.equal(of('https://t.co/abc'), 'X (Twitter)');
+  assert.equal(of('https://lnkd.in/xyz'), 'LinkedIn');
+  assert.equal(of('', 'Mozilla/5.0 QQ/9.0'), 'QQ');
+  assert.equal(of('', 'Mozilla/5.0 Safari/605'), 'direct');
+  assert.equal(of('javascript:alert(1)'), 'other');
+  assert.equal(of('not a url'), 'other');
+  assert.equal(of('https://<script>.com/'), 'other');
+  assert.equal(tagOf(' Email '), 'email');
+  assert.equal(tagOf('<b>'), '');
+  assert.equal(tagOf('x'.repeat(33)), '');
+  assert.equal(deviceOf('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', true), 'tablet');
+  assert.equal(deviceOf('Mozilla/5.0 (Linux; Android 14; SM-X710)', false), 'tablet');
+});
+test('the report needs the key, escapes what it shows, and never sends CORS', async t => {
+  const { env, db } = setup(t);
+  db.exec("INSERT INTO sources VALUES ('2026-12', 'a<b>.example', '', 'desktop', 3, 0), ('2026-11', 'Google', 'cv', 'mobile', 1, 0)");
+  const keyed = { ...env, SOURCES_KEY: 'k'.repeat(32) };
+  const get = (q, e = keyed) => worker.fetch(new Request('https://stats.example/sources' + q), e);
+  assert.equal((await get('')).status, 404);
+  assert.equal((await get('?key=wrong')).status, 404);
+  assert.equal((await get('?key=', env)).status, 404);   // no secret set: always closed
+  const ok = await get('?key=' + 'k'.repeat(32));
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get('Access-Control-Allow-Origin'), null);
+  assert.equal(ok.headers.get('Cache-Control'), 'no-store');
+  const html = await ok.text();
+  assert.ok(html.includes('a&lt;b&gt;.example') && !html.includes('a<b>'));
+  assert.ok(html.includes('<th>2026-12</th><th>2026-11</th>'));
+  assert.ok(html.includes('Phone') && html.includes('cv'));
+});

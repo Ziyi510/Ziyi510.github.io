@@ -38,3 +38,16 @@ CREATE TABLE IF NOT EXISTS skipped_networks (
   last INTEGER NOT NULL,
   PRIMARY KEY (asn, lang)
 );
+
+-- Where counted visits came from (src/sources.mjs): a tally per UTC month, the
+-- referring site's name or host (never its path), the link's ?from= tag and the
+-- device kind. Read it at /sources?key=<SOURCES_KEY>.
+CREATE TABLE IF NOT EXISTS sources (
+  month  TEXT NOT NULL,             -- "YYYY-MM", UTC
+  source TEXT NOT NULL,             -- e.g. "Google Scholar", "lab.example.edu", "WeChat", "direct"
+  tag    TEXT NOT NULL,             -- ?from= or utm_source of the link, '' if none
+  device TEXT NOT NULL,             -- mobile | tablet | desktop
+  n      INTEGER NOT NULL DEFAULT 0,
+  last   INTEGER NOT NULL,
+  PRIMARY KEY (month, source, tag, device)
+);
