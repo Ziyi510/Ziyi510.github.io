@@ -139,7 +139,7 @@ function sourced(ip, body, ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
   request.headers.set('User-Agent', ua);
   return new Request(request, { body: JSON.stringify(body) });
 }
-const rowsOf = db => db.prepare('SELECT month, source, tag, device, n FROM sources ORDER BY source, tag, device').all().map(r => ({ ...r }));
+const rowsOf = db => db.prepare('SELECT month, source, tag, device, cc, city, n FROM sources ORDER BY source, tag, device').all().map(r => ({ ...r }));
 test('a counted visit tallies its source, tag and device; refreshes and old pages do not', async t => {
   const { env, db } = setup(t);
   const cf = visit().cf;
@@ -152,10 +152,10 @@ test('a counted visit tallies its source, tag and device; refreshes and old page
   await send('192.0.2.5', { first: false });                                        // a page from before the tally
   const month = new Date(1800000000000).toISOString().slice(0, 7);
   assert.deepEqual(rowsOf(db), [
-    { month, source: 'Google Scholar', tag: '', device: 'desktop', n: 1 },
-    { month, source: 'WeChat', tag: '', device: 'mobile', n: 1 },
-    { month, source: 'direct', tag: 'cv', device: 'mobile', n: 1 },
-    { month, source: 'lab.example.edu', tag: '', device: 'desktop', n: 1 },
+    { month, source: 'Google Scholar', tag: '', device: 'desktop', cc: 'SG', city: 'Singapore', n: 1 },
+    { month, source: 'WeChat', tag: '', device: 'mobile', cc: 'SG', city: 'Singapore', n: 1 },
+    { month, source: 'direct', tag: 'cv', device: 'mobile', cc: 'SG', city: 'Singapore', n: 1 },
+    { month, source: 'lab.example.edu', tag: '', device: 'desktop', cc: 'SG', city: 'Singapore', n: 1 },
   ]);
   assert.ok(!JSON.stringify(rowsOf(db)).includes('secret'));
   assert.equal(db.prepare("SELECT n FROM totals WHERE name = 'pageviews'").get().n, 5);
@@ -185,7 +185,8 @@ test('source names: own site, search engines, apps, junk', async () => {
 });
 test('the report needs the key, escapes what it shows, and never sends CORS', async t => {
   const { env, db } = setup(t);
-  db.exec("INSERT INTO sources VALUES ('2026-12', 'a<b>.example', '', 'desktop', 3, 0), ('2026-11', 'Google', 'cv', 'mobile', 1, 0)");
+  db.exec("INSERT INTO sources (month, source, tag, device, cc, city, n, last) VALUES ('2026-12', 'a<b>.example', '', 'desktop', 'CN', 'Hangzhou', 3, 0), " +
+    "('2026-11', 'Google', 'cv', 'mobile', 'SG', 'Singapore', 1, 0), ('2026-12', 'direct', '', 'desktop', '', '', 1, 0)");
   const keyed = { ...env, SOURCES_KEY: 'k'.repeat(32) };
   const get = (q, e = keyed) => worker.fetch(new Request('https://stats.example/sources' + q), e);
   assert.equal((await get('')).status, 404);
@@ -199,4 +200,15 @@ test('the report needs the key, escapes what it shows, and never sends CORS', as
   assert.ok(html.includes('a&lt;b&gt;.example') && !html.includes('a<b>'));
   assert.ok(html.includes('<th>2026-12</th><th>2026-11</th>'));
   assert.ok(html.includes('Phone') && html.includes('cv'));
+  assert.ok(html.includes('<td>Hangzhou, China</td>') && html.includes('<td>Singapore · Google</td>'));
+  assert.ok(html.includes('Unknown (before places were kept)'));
+});
+test('the same source from two cities makes two rows; an unknown place is XX', async t => {
+  const { env, db } = setup(t);
+  const from = async (ip, cf) => { const r = sourced(ip, { v: 1, ref: 'https://github.com/' }); r.cf = cf; return worker.fetch(r, env); };
+  await from('192.0.2.1', { country: 'CN', city: 'Hangzhou', latitude: '30.29', longitude: '120.16', asn: 4134 });
+  await from('192.0.2.2', { country: 'CN', city: 'Hangzhou', latitude: '30.29', longitude: '120.16', asn: 4134 });
+  await from('192.0.2.3', { country: 'US', city: 'Boston', latitude: '42.36', longitude: '-71.06', asn: 7922 });
+  await from('192.0.2.4', {});
+  assert.deepEqual(rowsOf(db).map(r => [r.cc, r.city, r.n]).sort(), [['CN', 'Hangzhou', 2], ['US', 'Boston', 1], ['XX', '', 1]]);
 });

@@ -41,7 +41,7 @@ export default {
       if (!(await keyMatches(new URL(request.url).searchParams.get('key'), env.SOURCES_KEY))) {
         return new Response('Not found', { status: 404, headers: page });
       }
-      const [{ results }] = await env.DB.batch([env.DB.prepare('SELECT month, source, tag, device, n FROM sources')]);
+      const [{ results }] = await env.DB.batch([env.DB.prepare('SELECT month, source, tag, device, cc, city, n FROM sources')]);
       return new Response(report(results, Date.now()), { headers: page });
     }
     if (pathname !== '/api/visit' && pathname !== '/api/visitors') return reply('Not found', 404);
@@ -85,15 +85,15 @@ export default {
         "UPDATE totals SET n = n + 1 WHERE name = 'pageviews' " +
         'AND EXISTS (SELECT 1 FROM visit_dedupe WHERE ip_hash = ?1 AND event_id = ?2)'
       ).bind(hash, event)];
+      const cf = request.cf || {};
+      const city = cf.city || '', cc = cf.country || 'XX';
       {
-        const cf = request.cf || {};
         const coordinate = (value, limit) => {
           if (value === null || value === undefined || value === '') return null;
           const n = Number(value);
           return Number.isFinite(n) && Math.abs(n) <= limit ? Math.round(n * 100) / 100 : null;
         };
         const lat = coordinate(cf.latitude, 90), lon = coordinate(cf.longitude, 180);
-        const city = cf.city || '', cc = cf.country || 'XX';
         writes.push(env.DB.prepare(
           'INSERT INTO places (key, city, cc, lat, lon, n, last) SELECT ?1, ?2, ?3, ?4, ?5, 1, ?6 ' +
           'WHERE EXISTS (SELECT 1 FROM visit_dedupe WHERE ip_hash = ?7 AND event_id = ?8) ' +
@@ -109,11 +109,11 @@ export default {
       if (sent && sent.v === 1) {
         const ownHosts = new Set(origins.map((o) => { try { return new URL(o).hostname; } catch { return ''; } }));
         writes.push(env.DB.prepare(
-          'INSERT INTO sources (month, source, tag, device, n, last) SELECT ?1, ?2, ?3, ?4, 1, ?5 ' +
+          'INSERT INTO sources (month, source, tag, device, cc, city, n, last) SELECT ?1, ?2, ?3, ?4, ?8, ?9, 1, ?5 ' +
           'WHERE EXISTS (SELECT 1 FROM visit_dedupe WHERE ip_hash = ?6 AND event_id = ?7) ' +
-          'ON CONFLICT (month, source, tag, device) DO UPDATE SET n = n + 1, last = ?5'
+          'ON CONFLICT (month, source, tag, device, cc, city) DO UPDATE SET n = n + 1, last = ?5'
         ).bind(monthOf(now), sourceOf(sent.ref, userAgent, ownHosts), tagOf(sent.from),
-          deviceOf(userAgent, sent.touch), now, hash, event));
+          deviceOf(userAgent, sent.touch), now, hash, event, cc, city));
       }
       writes.push(env.DB.prepare('DELETE FROM visit_dedupe WHERE last_counted <= ?1').bind(cutoff));
       await env.DB.batch(writes);

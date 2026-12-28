@@ -53,7 +53,8 @@ npx wrangler@4 deploy
 
 ## 访客来源
 
-- 每次被计数的访问（与上面同一套 24 小时去重）另外按"月份（UTC）× 来源 × 链接标记 × 设备"累计一次，存于 `sources` 表。逻辑在 `src/sources.mjs`。
+- 每次被计数的访问（与上面同一套 24 小时去重）另外按"月份（UTC）× 来源 × 链接标记 × 设备 × 国家和城市"累计一次，存于 `sources` 表。逻辑在 `src/sources.mjs`。
+- 国家和城市与访客地图用同一份 Cloudflare 城市级定位，不存 IP。2026-12-28 之前的两条来源记录没有地点，显示为 "Unknown (before places were kept)"。
 - 来源：取页面的 `document.referrer`，只保留网站名或主机名（如 `Google Scholar`、`GitHub`、`lab.example.edu`），从不保存路径和查询参数，因此不会记下搜索词。没有来源时，按浏览器标识识别微信、QQ、飞书等应用内打开，否则记为 `direct`（手输、书签、邮件、PDF 等）。
 - 链接标记：网址里的 `?from=xxx`（或 `utm_source`），只接受 1–32 位小写字母、数字和 `._-`。例如简历里写 `https://yang-ziyi.com/?from=cv`，邮件签名写 `?from=email`。页面读到后会把它从地址栏去掉，别人复制链接时不会带上。
 - 设备：按浏览器标识分手机、平板、电脑。

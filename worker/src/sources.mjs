@@ -121,17 +121,32 @@ export async function keyMatches(given, expected) {
   return diff === 0;
 }
 
-function table(title, column, rows, months) {
+let regions = null;
+try { regions = new Intl.DisplayNames(['en'], { type: 'region' }); } catch { /* codes only */ }
+function country(cc) {
+  if (!cc) return 'Unknown (before places were kept)';
+  if (cc === 'XX') return 'Unknown';
+  try { return regions ? regions.of(cc) : cc; } catch { return cc; }
+}
+const place = (r) => {
+  const name = country(r.cc);
+  return r.cc && r.city && r.city !== name ? `${r.city}, ${name}` : name;
+};
+const label = (key) => LABELS[key] ?? key;
+
+// key(r) gives the row a table line; lines are labelled with the key itself.
+function table(title, key, rows, months, limit = Infinity) {
   const totals = new Map();
   for (const r of rows) {
-    const t = totals.get(r[column]) || { all: 0 };
+    const k = key(r);
+    const t = totals.get(k) || { all: 0 };
     t.all += r.n; t[r.month] = (t[r.month] || 0) + r.n;
-    totals.set(r[column], t);
+    totals.set(k, t);
   }
   const sum = [...totals.values()].reduce((s, t) => s + t.all, 0);
-  const sorted = [...totals.entries()].sort((x, y) => y[1].all - x[1].all || String(x[0]).localeCompare(String(y[0])));
+  const sorted = [...totals.entries()].sort((x, y) => y[1].all - x[1].all || String(x[0]).localeCompare(String(y[0]))).slice(0, limit);
   const head = `<tr><th></th><th>Total</th><th>%</th>${months.map((m) => `<th>${escape(m)}</th>`).join('')}</tr>`;
-  const body = sorted.map(([key, t]) => `<tr><td>${escape(LABELS[key] ?? key)}</td><td>${t.all}</td>` +
+  const body = sorted.map(([k, t]) => `<tr><td>${escape(k)}</td><td>${t.all}</td>` +
     `<td>${sum ? Math.round((100 * t.all) / sum) : 0}</td>${months.map((m) => `<td>${t[m] || ''}</td>`).join('')}</tr>`).join('');
   return `<h2>${escape(title)}</h2><table>${head}${body || `<tr><td colspan="${3 + months.length}">No visits yet</td></tr>`}</table>`;
 }
@@ -154,8 +169,11 @@ th { font-weight: 600; color: #555; }
 <h1>Visitor sources</h1>
 <p>${total} counted visits since this tally began (each address at most once per 24 hours; the totals on the homepage go back further). Months are UTC; the last six are shown.</p>
 <p>Updated ${escape(new Date(now).toISOString().slice(0, 16).replace('T', ' '))} UTC.</p>
-<div class="wrap">${table('Where they came from', 'source', rows, months)}</div>
-<div class="wrap">${table('Link tag (?from=)', 'tag', rows, months)}</div>
-<div class="wrap">${table('Device', 'device', rows, months)}</div>
+<div class="wrap">${table('Where they came from', (r) => label(r.source), rows, months)}</div>
+<div class="wrap">${table('Country', (r) => country(r.cc), rows, months)}</div>
+<div class="wrap">${table('City', place, rows, months)}</div>
+<div class="wrap">${table('City and source (top 50)', (r) => `${place(r)} · ${label(r.source)}`, rows, months, 50)}</div>
+<div class="wrap">${table('Link tag (?from=)', (r) => label(r.tag), rows, months)}</div>
+<div class="wrap">${table('Device', (r) => label(r.device), rows, months)}</div>
 </body></html>`;
 }
